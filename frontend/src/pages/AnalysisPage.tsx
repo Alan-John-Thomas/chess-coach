@@ -1,12 +1,35 @@
-import React from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ChessboardPanel from '../components/board/ChessboardPanel';
+import StockfishPanel from '../components/stockfish/StockfishPanel';
 import { useAuthStore } from '../store/useAuthStore';
+import { useGameStore } from '../store/useGameStore';
+import { useAnalysisStore } from '../store/useAnalysisStore';
 
 export default function AnalysisPage() {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
+
+  const currentFen = useGameStore((state) => state.currentFen);
+  const analyzePosition = useAnalysisStore((state) => state.analyzePosition);
+  const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
+  const analysisError = useAnalysisStore((state) => state.error);
+
+  // Trigger Stockfish analysis automatically when board FEN changes (instant on cache hit, 250ms debounce on miss)
+  useEffect(() => {
+    const isCached = Boolean(useAnalysisStore.getState().analysesByFen[currentFen]);
+    if (isCached) {
+      void analyzePosition(currentFen);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void analyzePosition(currentFen);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [currentFen, analyzePosition]);
 
   const handleLogout = () => {
     logout();
@@ -46,19 +69,28 @@ export default function AnalysisPage() {
       {/* Main 3-Column Studio Layout (3 : 5 : 4) */}
       <main className="flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden min-h-0">
         {/* Column 1: Analysis & Move List (3 cols) */}
-        <aside className="col-span-3 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden shadow-2xl">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3">
+        <aside className="col-span-3 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden min-h-0 shadow-2xl">
+          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3 shrink-0">
             <h2 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Evaluation & Moves</h2>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Engine Ready" />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                analysisError
+                  ? 'bg-rose-400'
+                  : isAnalyzing
+                  ? 'bg-amber-400 animate-ping'
+                  : 'bg-emerald-400 animate-pulse'
+              }`}
+              title={
+                analysisError
+                  ? 'Engine Offline'
+                  : isAnalyzing
+                  ? 'Calculating...'
+                  : 'Engine Ready'
+              }
+            />
           </div>
 
-          <div className="flex-1 flex flex-col justify-center items-center text-center p-4 border border-dashed border-white/10 rounded-xl bg-surface/30">
-            <div className="text-2xl mb-2">📊</div>
-            <div className="text-sm font-medium text-white/80">Stockfish Engine</div>
-            <p className="text-xs text-white/40 mt-1 max-w-[200px]">
-              Eval bar and move classifications will render here in Day 3.
-            </p>
-          </div>
+          <StockfishPanel />
         </aside>
 
         {/* Column 2: Interactive Chessboard (5 cols) */}

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import { useGameStore } from '../../store/useGameStore';
+import { useAnalysisStore } from '../../store/useAnalysisStore';
+import EvalBar from '../stockfish/EvalBar';
 
 export default function ChessboardPanel() {
   // Zustand Store Selectors
@@ -9,6 +11,8 @@ export default function ChessboardPanel() {
   const orientation = useGameStore((state) => state.orientation);
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const totalMoves = useGameStore((state) => state.moves.length);
+  const currentAnalysis = useAnalysisStore((state) => state.currentAnalysis);
+  const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
 
   // Zustand Store Actions
   const makeMove = useGameStore((state) => state.makeMove);
@@ -152,27 +156,50 @@ export default function ChessboardPanel() {
   const isAtStart = currentMoveIndex <= -1;
   const isAtEnd = totalMoves === 0 || currentMoveIndex >= totalMoves - 1;
 
+  // Render emerald best-move arrow from Stockfish evaluation
+  const engineArrows = useMemo(() => {
+    const best = currentAnalysis?.bestMove;
+    if (!best || best.length < 4 || best === '(none)') return [];
+    return [
+      {
+        startSquare: best.slice(0, 2),
+        endSquare: best.slice(2, 4),
+        color: 'rgba(16, 185, 129, 0.72)',
+      },
+    ];
+  }, [currentAnalysis]);
+
   return (
-    <div className="flex flex-col items-center justify-center gap-4 w-full max-w-[560px] mx-auto select-none">
-      {/* 1. Interactive Chessboard Area */}
-      <div className="w-full aspect-square flex items-center justify-center">
-        <Chessboard
-          options={{
-            position: currentFen,
-            boardOrientation: orientation,
-            darkSquareStyle: { backgroundColor: '#2B3245' },
-            lightSquareStyle: { backgroundColor: '#475270' },
-            boardStyle: {
-              borderRadius: '12px',
-              boxShadow: '0 20px 48px rgba(0, 0, 0, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-            },
-            squareStyles: customSquareStyles,
-            animationDurationInMs: 200,
-            onPieceDrop: handlePieceDrop,
-            onSquareClick: handleSquareClick,
-          }}
+    <div className="flex flex-col items-center justify-center gap-4 w-full max-w-[600px] mx-auto select-none">
+      {/* 1. Evaluation Bar + Interactive Chessboard Area */}
+      <div className="w-full flex items-stretch justify-center gap-3">
+        <EvalBar
+          evaluation={currentAnalysis}
+          fen={currentFen}
+          orientation={orientation}
+          isLoading={isAnalyzing}
         />
+
+        <div className="flex-1 aspect-square flex items-center justify-center max-w-[540px]">
+          <Chessboard
+            options={{
+              position: currentFen,
+              boardOrientation: orientation,
+              darkSquareStyle: { backgroundColor: '#2B3245' },
+              lightSquareStyle: { backgroundColor: '#475270' },
+              boardStyle: {
+                borderRadius: '12px',
+                boxShadow: '0 20px 48px rgba(0, 0, 0, 0.7)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+              },
+              squareStyles: customSquareStyles,
+              arrows: engineArrows,
+              animationDurationInMs: 200,
+              onPieceDrop: handlePieceDrop,
+              onSquareClick: handleSquareClick,
+            }}
+          />
+        </div>
       </div>
 
       {/* 2. Raycast-style Navigation Dock */}
