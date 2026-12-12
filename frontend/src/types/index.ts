@@ -92,3 +92,12 @@ export interface SendMessageRequest {
     content: string;
     moveContextFen?: string | null;
 }
+
+export interface CoachExplanationDto {
+    fen: string;
+    evaluation: number | null;
+    mateInMoves: number | null;
+    bestMove: string | null;
+    principalVariation: string | null;
+    explanation: string;
+}

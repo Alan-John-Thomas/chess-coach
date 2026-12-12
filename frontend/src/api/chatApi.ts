@@ -1,5 +1,10 @@
 import client from './client';
-import { ChatMessageDto, ChatSessionDto, SendMessageRequest } from '../types';
+import {
+    ChatMessageDto,
+    ChatSessionDto,
+    CoachExplanationDto,
+    SendMessageRequest,
+} from '../types';
 
 export const chatApi = {
     // 1. Get or create a chat session for a game (POST /api/chat/sessions?gameId=...)
@@ -20,6 +25,22 @@ export const chatApi = {
     // 3. Send user question + board FEN to AI coach and get response (POST /api/chat/sessions/{sessionId}/messages)
     sendMessage: async (sessionId: string, request: SendMessageRequest): Promise<ChatMessageDto> => {
         const response = await client.post<ChatMessageDto>(`/chat/sessions/${sessionId}/messages`, request);
+        return response.data;
+    },
+
+    // 4. Stateless single-position explanation for Sandbox mode when no saved game is open (GET /api/coach/explain)
+    explainPosition: async (
+        fen: string,
+        question?: string,
+        depth = 18
+    ): Promise<CoachExplanationDto> => {
+        const response = await client.get<CoachExplanationDto>('/coach/explain', {
+            params: {
+                fen,
+                depth,
+                ...(question ? { question } : {}),
+            },
+        });
         return response.data;
     },
 };
