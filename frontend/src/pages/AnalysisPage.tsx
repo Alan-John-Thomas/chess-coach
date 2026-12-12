@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ChessboardPanel from '../components/board/ChessboardPanel';
 import StockfishPanel from '../components/stockfish/StockfishPanel';
+import ChatPanel from '../components/coach/ChatPanel';
 import { useAuthStore } from '../store/useAuthStore';
 import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
@@ -99,21 +100,15 @@ export default function AnalysisPage() {
         </section>
 
         {/* Column 3: Raycast AI Coach Chat (4 cols) */}
-        <aside className="col-span-4 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden shadow-2xl">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3">
+        <aside className="col-span-4 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden min-h-0 shadow-2xl">
+          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3 shrink-0">
             <h2 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Raycast AI Coach</h2>
             <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium">
               DeepSeek-R1
             </span>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center items-center text-center p-4 border border-dashed border-white/10 rounded-xl bg-surface/30">
-            <div className="text-2xl mb-2">🧠</div>
-            <div className="text-sm font-medium text-white/80">Conversational Grandmaster</div>
-            <p className="text-xs text-white/40 mt-1 max-w-[240px]">
-              Streaming conversational coaching will render here in Day 4.
-            </p>
-          </div>
+          <ChatPanel />
         </aside>
       </main>
     </div>
