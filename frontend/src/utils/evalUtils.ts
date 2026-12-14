@@ -126,14 +126,15 @@ export function classifyMove(
   prevFen: string | undefined,
   currEval: EvaluationResult | undefined,
   currFen: string | undefined,
-  playedSan: string | undefined
+  playedMove: string | undefined
 ): MoveClassification | null {
-  if (!prevEval || !prevFen || !currEval || !currFen || !playedSan) {
+  if (!prevEval || !prevFen || !currEval || !currFen || !playedMove) {
     return null;
   }
 
+  // Backend PgnParserService emits LAN (e.g. "e2e4") while chess.js emits SAN (e.g. "e4")
   const bestSan = uciToSan(prevFen, prevEval.bestMove);
-  if (bestSan && bestSan === playedSan) {
+  if (prevEval.bestMove === playedMove || (bestSan && bestSan === playedMove)) {
     return 'BEST';
   }
 

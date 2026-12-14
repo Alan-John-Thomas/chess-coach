@@ -8,11 +8,12 @@ const client = axios.create({
     },
 });
 
-// 2. Request Interceptor: Injects Bearer token into outgoing HTTP headers
+// 2. Request Interceptor: Injects Bearer token into outgoing HTTP headers (skip public auth routes)
 client.interceptors.request.use(
     (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
+        const isAuthEndpoint = config.url?.startsWith('/auth/');
         const token = localStorage.getItem('chess_coach_token');
-        if (token && config.headers) {
+        if (token && !isAuthEndpoint && config.headers) {
             config.headers.Authorization = `Bearer ${token}`;
         }
         return config;

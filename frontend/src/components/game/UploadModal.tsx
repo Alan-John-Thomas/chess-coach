@@ -24,6 +24,12 @@ export default function UploadModal({
 
   const handleFilePicked = (file: File | undefined) => {
     if (!file) return;
+    const maxBytes = 1024 * 1024;
+    if (file.size > maxBytes) {
+      setError(`File is ${(file.size / 1024).toFixed(1)} KB. Maximum allowed is 1 MB (upload a single-game .pgn file).`);
+      setSelectedFile(null);
+      return;
+    }
     setError(null);
     setSelectedFile(file);
   };
