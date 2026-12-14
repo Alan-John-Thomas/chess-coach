@@ -1,36 +1,83 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import ChessboardPanel from '../components/board/ChessboardPanel';
 import StockfishPanel from '../components/stockfish/StockfishPanel';
 import ChatPanel from '../components/coach/ChatPanel';
 import { useAuthStore } from '../store/useAuthStore';
 import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
+import { gameApi } from '../api/gameApi';
 
 export default function AnalysisPage() {
+  const { gameId } = useParams<{ gameId?: string }>();
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
 
+  const currentGame = useGameStore((state) => state.currentGame);
   const currentFen = useGameStore((state) => state.currentFen);
+  const activeVariation = useGameStore((state) => state.activeVariation);
+  const setGame = useGameStore((state) => state.setGame);
+
   const analyzePosition = useAnalysisStore((state) => state.analyzePosition);
+  const clearAnalysis = useAnalysisStore((state) => state.clearAnalysis);
   const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
   const analysisError = useAnalysisStore((state) => state.error);
 
-  // Trigger Stockfish analysis automatically when board FEN changes (instant on cache hit, 250ms debounce on miss)
+  const [isLoadingGame, setIsLoadingGame] = useState(false);
+  const [gameLoadError, setGameLoadError] = useState<string | null>(null);
+
+  // Hydrate full game detail when visiting /analysis/:gameId (including F5 browser reload)
   useEffect(() => {
-    const isCached = Boolean(useAnalysisStore.getState().analysesByFen[currentFen]);
+    if (!gameId || currentGame?.gameId === gameId) return;
+
+    let cancelled = false;
+    setIsLoadingGame(true);
+    setGameLoadError(null);
+    clearAnalysis();
+
+    gameApi
+      .getGameDetail(gameId)
+      .then((detail) => {
+        if (!cancelled) {
+          setGame(detail);
+          setIsLoadingGame(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const message = isAxiosError(err)
+            ? err.response?.data?.message || err.message
+            : 'Failed to load game';
+          setGameLoadError(message);
+          setIsLoadingGame(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId, currentGame?.gameId, setGame, clearAnalysis]);
+
+  const displayedFen = activeVariation
+    ? activeVariation.fens[activeVariation.stepIndex] || currentFen
+    : currentFen;
+
+  // Trigger Stockfish analysis automatically when active FEN changes (instant on cache hit, 250ms debounce on miss)
+  useEffect(() => {
+    const isCached = Boolean(useAnalysisStore.getState().analysesByFen[displayedFen]);
     if (isCached) {
-      void analyzePosition(currentFen);
+      void analyzePosition(displayedFen);
       return;
     }
 
     const timer = setTimeout(() => {
-      void analyzePosition(currentFen);
+      void analyzePosition(displayedFen);
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [currentFen, analyzePosition]);
+  }, [displayedFen, analyzePosition]);
 
   const handleLogout = () => {
     logout();
@@ -41,11 +88,15 @@ export default function AnalysisPage() {
     <div className="flex flex-col h-screen w-screen bg-obsidian text-white overflow-hidden select-none font-sans">
       {/* Top Navigation Bar */}
       <header className="h-14 border-b border-white/10 px-6 flex items-center justify-between bg-panel shrink-0">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <span className="text-xl">♟️</span>
-          <span className="font-bold text-base tracking-tight text-white/95">Chess Coach</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
-            Studio
+          <span className="font-bold text-base tracking-tight text-white/95 shrink-0">Chess Coach</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium shrink-0">
+            {currentGame
+              ? `${currentGame.whitePlayer} vs ${currentGame.blackPlayer} (${currentGame.result})`
+              : isLoadingGame
+              ? 'Loading Game...'
+              : 'Sandbox Studio'}
           </span>
         </div>
 
@@ -66,6 +117,20 @@ export default function AnalysisPage() {
           </button>
         </div>
       </header>
+
+      {/* Game Load Error Banner */}
+      {gameLoadError && (
+        <div className="mx-4 mt-3 px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300 flex items-center justify-between">
+          <span>Unable to load game: {gameLoadError}</span>
+          <button
+            type="button"
+            onClick={() => navigate('/games')}
+            className="underline hover:text-white cursor-pointer"
+          >
+            Back to Library
+          </button>
+        </div>
+      )}
 
       {/* Main 3-Column Studio Layout (3 : 5 : 4) */}
       <main className="flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden min-h-0">
