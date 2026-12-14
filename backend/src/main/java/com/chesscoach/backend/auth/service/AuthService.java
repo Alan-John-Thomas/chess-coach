@@ -26,7 +26,7 @@ public class AuthService {
 
         // check if email taken
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already registered");
+            throw new IllegalArgumentException("Email already registered");
         }
 
         // create a user obj with same values as request

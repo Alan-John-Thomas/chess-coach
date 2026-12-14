@@ -66,9 +66,9 @@ public class SecurityConfig {
                 // Define authorization rules for incoming HTTP requests.
                 .authorizeHttpRequests(auth -> auth
 
-                        // Any endpoint starting with /api/auth/
-                        // (e.g. /login, /register) can be accessed without a JWT.
-                        .requestMatchers("/auth/**").permitAll()
+                        // Any endpoint starting with /api/auth/ and error dispatches
+                        // can be accessed without a JWT.
+                        .requestMatchers("/auth/**", "/error").permitAll()
 
                         // Every other endpoint requires the user to be authenticated.
                         .anyRequest().authenticated()
