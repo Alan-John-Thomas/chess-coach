@@ -4,6 +4,15 @@ import { GameDetailDto } from '../types';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+export interface ActiveVariation {
+  baseFen: string;
+  uciMoves: string[];
+  sanMoves: string[];
+  fens: string[];
+  stepIndex: number; // 0 = baseFen, 1..uciMoves.length = variation plies
+  label: string;
+}
+
 export interface GameState {
   // State
   currentGame: GameDetailDto | null;
@@ -12,6 +21,7 @@ export interface GameState {
   currentMoveIndex: number; // -1 = start position, 0 = after move 1
   currentFen: string;
   orientation: 'white' | 'black';
+  activeVariation: ActiveVariation | null;
 
   // Actions
   setGame: (game: GameDetailDto) => void;
@@ -23,6 +33,11 @@ export interface GameState {
   flipBoard: () => void;
   resetGame: () => void;
   makeMove: (from: string, to: string, promotion?: string) => boolean;
+  startVariation: (baseFen: string, uciMoves: string[], label?: string) => boolean;
+  stepVariation: (stepIndex: number) => void;
+  nextVariationStep: () => void;
+  prevVariationStep: () => void;
+  stopVariation: () => void;
 }
 
 // how the store is initialized on startup
@@ -34,6 +49,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   currentMoveIndex: -1,
   currentFen: START_FEN,
   orientation: 'white',
+  activeVariation: null,
 
   // Load a full game from the backend (backend sends gameDetailDto)
   setGame: (game: GameDetailDto) => {
@@ -46,6 +62,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentFen: fens[0] || START_FEN,
       // Default orientation to white unless user played black
       orientation: 'white',
+      activeVariation: null,
     });
   },
 
@@ -59,6 +76,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       currentMoveIndex: index,
       currentFen: targetFen,
+      activeVariation: null,
     });
   },
 
@@ -107,6 +125,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentMoveIndex: -1,
       currentFen: START_FEN,
       orientation: 'white',
+      activeVariation: null,
     });
   },
 
@@ -138,11 +157,83 @@ export const useGameStore = create<GameState>((set, get) => ({
         fens: updatedFens,
         currentMoveIndex: newIndex,
         currentFen: newFen,
+        activeVariation: null,
       });
 
       return true;
     } catch {
       return false;
     }
+  },
+
+  // Temporarily overlay an engine/coach UCI variation onto the board without overwriting game history
+  startVariation: (baseFen: string, uciMoves: string[], label = 'Coach Variation') => {
+    if (!baseFen || uciMoves.length === 0) return false;
+
+    try {
+      const chess = new Chess(baseFen);
+      const variationFens = [baseFen];
+      const sanMoves: string[] = [];
+
+      for (const uci of uciMoves) {
+        if (uci.length < 4) break;
+        const move = chess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.length > 4 ? uci[4] : undefined,
+        });
+        if (!move) break;
+        sanMoves.push(move.san);
+        variationFens.push(chess.fen());
+      }
+
+      if (sanMoves.length === 0) return false;
+
+      set({
+        activeVariation: {
+          baseFen,
+          uciMoves: uciMoves.slice(0, sanMoves.length),
+          sanMoves,
+          fens: variationFens,
+          stepIndex: 0,
+          label,
+        },
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  stepVariation: (stepIndex: number) => {
+    const { activeVariation } = get();
+    if (!activeVariation) return;
+    const clamped = Math.max(0, Math.min(activeVariation.fens.length - 1, stepIndex));
+    set({
+      activeVariation: {
+        ...activeVariation,
+        stepIndex: clamped,
+      },
+    });
+  },
+
+  nextVariationStep: () => {
+    const { activeVariation, stepVariation } = get();
+    if (!activeVariation) return;
+    if (activeVariation.stepIndex < activeVariation.fens.length - 1) {
+      stepVariation(activeVariation.stepIndex + 1);
+    }
+  },
+
+  prevVariationStep: () => {
+    const { activeVariation, stepVariation } = get();
+    if (!activeVariation) return;
+    if (activeVariation.stepIndex > 0) {
+      stepVariation(activeVariation.stepIndex - 1);
+    }
+  },
+
+  stopVariation: () => {
+    set({ activeVariation: null });
   },
 }));

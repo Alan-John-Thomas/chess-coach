@@ -14,7 +14,12 @@ export default function StockfishPanel() {
   const fens = useGameStore((state) => state.fens);
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const currentFen = useGameStore((state) => state.currentFen);
+  const activeVariation = useGameStore((state) => state.activeVariation);
   const goToMove = useGameStore((state) => state.goToMove);
+
+  const displayedFen = activeVariation
+    ? activeVariation.fens[activeVariation.stepIndex] || currentFen
+    : currentFen;
 
   const analysesByFen = useAnalysisStore((state) => state.analysesByFen);
   const currentAnalysis = useAnalysisStore((state) => state.currentAnalysis);
@@ -23,13 +28,13 @@ export default function StockfishPanel() {
   const analyzePosition = useAnalysisStore((state) => state.analyzePosition);
 
   const normalized = useMemo(
-    () => normalizeEval(currentAnalysis, currentFen),
-    [currentAnalysis, currentFen]
+    () => normalizeEval(currentAnalysis, displayedFen),
+    [currentAnalysis, displayedFen]
   );
 
   // Classification requires comparing position BEFORE the move vs AFTER the move
   const currentClassification = useMemo(() => {
-    if (currentMoveIndex < 0) return null;
+    if (activeVariation || currentMoveIndex < 0) return null;
     const prevFen = fens[currentMoveIndex];
     const currFen = fens[currentMoveIndex + 1];
     return classifyMove(
@@ -39,16 +44,16 @@ export default function StockfishPanel() {
       currFen,
       moves[currentMoveIndex]
     );
-  }, [currentMoveIndex, fens, moves, analysesByFen]);
+  }, [activeVariation, currentMoveIndex, fens, moves, analysesByFen]);
 
   const bestMoveSan = useMemo(
-    () => uciToSan(currentFen, currentAnalysis?.bestMove ?? null),
-    [currentFen, currentAnalysis]
+    () => uciToSan(displayedFen, currentAnalysis?.bestMove ?? null),
+    [displayedFen, currentAnalysis]
   );
 
   const pvMoves = useMemo(
-    () => uciLineToSan(currentFen, currentAnalysis?.principalVariation ?? null, 6),
-    [currentFen, currentAnalysis]
+    () => uciLineToSan(displayedFen, currentAnalysis?.principalVariation ?? null, 6),
+    [displayedFen, currentAnalysis]
   );
 
   // Group flat SAN array into [ { moveNumber, whiteIndex, white, blackIndex, black } ]
@@ -127,7 +132,7 @@ export default function StockfishPanel() {
               Engine offline: {error}
             </span>
             <button
-              onClick={() => analyzePosition(currentFen)}
+              onClick={() => analyzePosition(displayedFen)}
               className="shrink-0 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-medium cursor-pointer transition"
             >
               Retry
