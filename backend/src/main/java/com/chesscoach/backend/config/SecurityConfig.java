@@ -90,6 +90,12 @@ public class SecurityConfig {
                 .addFilterBefore(
                         jwtAuthFilter,
                         UsernamePasswordAuthenticationFilter.class
+                )
+                // Run rate limiting strictly AFTER JWT auth so SecurityContextHolder
+                // already contains the authenticated user (keys by user:<email>, IP fallback)
+                .addFilterAfter(
+                        new RateLimitFilter(),
+                        JwtAuthenticationFilter.class
                 );
 
         // Build and return the configured SecurityFilterChain bean.
