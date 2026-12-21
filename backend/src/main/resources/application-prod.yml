@@ -16,14 +16,18 @@ spring:
       ddl-auto: validate
     show-sql: false
 
-  # Spring AI: disable Ollama in prod, use OpenAI-compatible API (Groq, OpenRouter, Gemini, etc.)
+  # Spring AI: disable Ollama in prod by default, use OpenAI-compatible API (Groq, OpenRouter, Gemini, etc.)
   ai:
     ollama:
+      base-url: ${OLLAMA_BASE_URL:http://host.docker.internal:11434}
       chat:
-        enabled: false
+        enabled: ${OLLAMA_ENABLED:false}
+        options:
+          model: ${LLM_MODEL:deepseek-r1:7b}
+          temperature: 0.4
     openai:
       base-url: ${OPENAI_BASE_URL:https://api.openai.com}
-      api-key: ${OPENAI_API_KEY}
+      api-key: ${OPENAI_API_KEY:}
       chat:
         options:
           model: ${OPENAI_MODEL:gpt-4o-mini}
