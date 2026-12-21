@@ -5,10 +5,8 @@ WORKDIR /app
 COPY pom.xml .
 COPY .mvn .mvn
 COPY mvnw .
-RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
-
 COPY src src
-RUN ./mvnw clean package -DskipTests -B
+RUN chmod +x mvnw && ./mvnw clean package -DskipTests -B
 
 # Stage 2: Minimal runtime with Java 21 + Stockfish
 FROM eclipse-temurin:21-jre-jammy AS runtime
