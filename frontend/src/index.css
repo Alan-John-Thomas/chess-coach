@@ -1,24 +1,89 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #0B0D13;
-  --color-panel: #131722;
-  --color-surface: #1C2230;
-  --color-surface-hover: #262D3D;
-  --color-board-dark: #2B3245;
-  --color-board-light: #475270;
+  --color-obsidian: #0b1412;
+  --color-panel: #0f1b18;
+  --color-surface: #152521;
+  --color-surface-hover: #1d332d;
+  --color-line: #243b34;
+  --color-line-strong: #37554c;
+  --color-board-dark: #5f9182;
+  --color-board-light: #eee9d5;
+  --color-ivory: #f3efe2;
+  --color-ivory-muted: #97aca4;
+  --color-ivory-faint: #667e75;
+  --color-mint: #7ccab0;
+  --color-mint-soft: #bfe6d8;
+  --color-mint-deep: #256857;
+  --color-mint-deep-hover: #2d7a66;
+  --color-peach: #e3926c;
+  --color-peach-soft: #f0b191;
+  --color-gold: #e4c254;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  color-scheme: dark;
+}
+
+html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #0B0D13;
-  color: #ffffff;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  background-color: #0b1412;
+  color: #f3efe2;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   min-height: 100vh;
+}
+
+/* Subtle custom scrollbars matching dark pine chrome */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #243b34;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #37554c;
+}
+
+/* Atmospheric dark-to-light pine gradient canvas (board stays crisp matte) */
+.pine-canvas {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(74, 118, 104, 0.24) 0%, rgba(15, 29, 25, 0.1) 55%, rgba(7, 13, 11, 0) 100%),
+    linear-gradient(155deg, #162b25 0%, #0e1a17 48%, #08100e 100%);
+}
+
+/* Restrained floating panel surface: subtle tonal gradient + crisp hairline rim + soft shadow */
+.floating-panel {
+  background: linear-gradient(180deg, rgba(22, 39, 34, 0.88) 0%, rgba(13, 24, 21, 0.94) 100%);
+  border: 1px solid rgba(191, 230, 216, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 239, 226, 0.05),
+    0 14px 34px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+}
+
+/* Crisp custom piece rendering with subtle grounded contact shadow */
+.chess-piece-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(9, 17, 15, 0.28));
 }

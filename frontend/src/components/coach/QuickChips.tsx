@@ -10,10 +10,10 @@ export default function QuickChips({
   hasMovesPlayed,
 }: QuickChipsProps) {
   const chips = [
-    hasMovesPlayed ? 'Why was my last move good or bad?' : 'What is the best opening setup here?',
-    'What is the best plan from here?',
-    'Explain the top Stockfish line',
-    'Are there any tactical threats?',
+    hasMovesPlayed ? 'Review my last move' : 'Best opening setup',
+    'Main plan here',
+    'Explain top line',
+    'Tactical threats',
   ];
 
   return (
@@ -24,7 +24,7 @@ export default function QuickChips({
           type="button"
           disabled={disabled}
           onClick={() => onSelect(prompt)}
-          className="text-[11px] px-2.5 py-1 rounded-full bg-surface hover:bg-surface-hover border border-white/10 text-white/75 hover:text-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-left"
+          className="text-[11px] px-2 py-1 rounded border border-line bg-obsidian hover:bg-surface hover:border-line-strong text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {prompt}
         </button>

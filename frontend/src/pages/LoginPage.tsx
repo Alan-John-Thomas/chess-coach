@@ -21,17 +21,14 @@ export default function LoginPage() {
 
     try {
       if (isRegister) {
-        // 1. Register new user against Spring Boot
         await authApi.register({ email, username, password });
       }
 
-      // 2. Authenticate against Spring Boot /api/auth/login
       const { token } = await authApi.login({ email, password });
-
-      // 3. Hydrate Zustand store & persist to localStorage
-      login({ id: email, email, username: isRegister ? username : email.split('@')[0] }, token);
-
-      // 4. Redirect to games dashboard
+      login(
+        { id: email, email, username: isRegister ? username : email.split('@')[0] },
+        token
+      );
       navigate('/games');
     } catch (err: any) {
       const message = err.response?.data?.message || err.message || 'Authentication failed';
@@ -42,161 +39,125 @@ export default function LoginPage() {
   };
 
   return (
-      <div style={styles.container}>
-        <div style={styles.card}>
-          <h1 style={styles.title}>♟️ Chess Coach</h1>
-          <p style={styles.subtitle}>
-            {isRegister ? 'Create an account to start analyzing' : 'Sign in to access your game analysis'}
+    <div className="min-h-screen w-full pine-canvas text-ivory flex flex-col lg:flex-row">
+      {/* Left Editorial Panel (Desktop) */}
+      <div className="hidden lg:flex lg:w-1/2 border-r border-line/70 flex-col justify-between p-12">
+        <div className="text-sm font-semibold tracking-tight text-ivory">Chess Coach</div>
+
+        <div className="flex flex-col items-start gap-6">
+          <div className="flex items-end gap-2.5">
+            <div className="w-16 h-16 rounded-[6px] bg-peach flex items-center justify-center p-1.5 border border-ivory/20">
+              <img src="/pieces/bK.png" alt="" className="w-full h-full object-contain" />
+            </div>
+            <div className="w-16 h-16 rounded-[6px] bg-mint-soft flex items-center justify-center p-1.5 border border-ivory/20">
+              <img src="/pieces/wN.png" alt="" className="w-full h-full object-contain" />
+            </div>
+          </div>
+          <div className="max-w-sm">
+            <h2 className="text-2xl font-semibold tracking-tight text-ivory leading-snug">
+              Engine evaluation paired with plain-language position review.
+            </h2>
+            <p className="text-sm text-ivory-muted mt-2 leading-relaxed">
+              Import PGN games, step through candidate lines, and inspect tactical turning points.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 w-32 h-8 border border-line-strong overflow-hidden rounded-[2px]">
+          <div className="bg-board-light" />
+          <div className="bg-board-dark" />
+          <div className="bg-board-light" />
+          <div className="bg-board-dark" />
+        </div>
+      </div>
+
+      {/* Right Auth Column */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-[340px]">
+          <div className="flex items-center gap-2.5 mb-8 lg:hidden">
+            <img src="/pieces/wN.png" alt="" className="w-8 h-8 object-contain" />
+            <span className="text-base font-semibold tracking-tight text-ivory">Chess Coach</span>
+          </div>
+
+          <h1 className="text-xl font-semibold tracking-tight text-ivory">
+            {isRegister ? 'Create account' : 'Sign in'}
+          </h1>
+          <p className="text-xs text-ivory-faint mt-1.5 mb-6">
+            {isRegister
+              ? 'Save uploaded games and analysis threads.'
+              : 'Continue to your games and analysis board.'}
           </p>
 
-          {error && <div style={styles.errorAlert}>{error}</div>}
+          {error && (
+            <div className="mb-4 border-l-2 border-peach bg-peach/10 px-3 py-2 text-xs text-peach-soft">
+              {error}
+            </div>
+          )}
 
-          <form onSubmit={handleSubmit} style={styles.form}>
+          <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
-                <div style={styles.inputGroup}>
-                  <label style={styles.label}>Username</label>
-                  <input
-                      type="text"
-                      required
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      style={styles.input}
-                      placeholder="grandmaster"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-ivory-muted">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="magnus"
+                  className="w-full bg-panel border border-line focus:border-line-strong focus:outline-none rounded px-3 py-2 text-[13px] text-ivory placeholder-ivory-faint"
+                />
+              </div>
             )}
 
-            <div style={styles.inputGroup}>
-              <label style={styles.label}>Email</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-ivory-muted">Email</label>
               <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  style={styles.input}
-                  placeholder="user@example.com"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full bg-panel border border-line focus:border-line-strong focus:outline-none rounded px-3 py-2 text-[13px] text-ivory placeholder-ivory-faint"
               />
             </div>
 
-            <div style={styles.inputGroup}>
-              <label style={styles.label}>Password</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-ivory-muted">Password</label>
               <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={styles.input}
-                  placeholder="••••••••"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-panel border border-line focus:border-line-strong focus:outline-none rounded px-3 py-2 text-[13px] text-ivory placeholder-ivory-faint"
               />
             </div>
 
-            <button type="submit" disabled={loading} style={styles.button}>
-              {loading ? 'Connecting...' : isRegister ? 'Register & Sign In' : 'Sign In'}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-10 rounded bg-mint-deep hover:bg-mint-deep-hover text-[13px] font-medium text-ivory transition cursor-pointer disabled:opacity-50 mt-1"
+            >
+              {loading ? 'Connecting…' : isRegister ? 'Create account' : 'Sign in'}
             </button>
           </form>
 
-          <button
+          <div className="mt-6 pt-5 border-t border-line text-center">
+            <button
               type="button"
               onClick={() => {
                 setIsRegister(!isRegister);
                 setError(null);
               }}
-              style={styles.toggleButton}
-          >
-            {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
-          </button>
+              className="text-xs text-ivory-muted hover:text-ivory transition cursor-pointer"
+            >
+              {isRegister ? 'Already have an account? Sign in' : 'Need an account? Register'}
+            </button>
+          </div>
         </div>
       </div>
+    </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: '100vh',
-    backgroundColor: '#0B0D13',
-    color: '#ffffff',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-  },
-  card: {
-    backgroundColor: '#131722',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    padding: '2.5rem',
-    borderRadius: '16px',
-    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6)',
-    width: '100%',
-    maxWidth: '400px',
-  },
-  title: {
-    margin: '0 0 0.5rem 0',
-    fontSize: '2rem',
-    fontWeight: 700,
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: '0.875rem',
-    marginBottom: '1.5rem',
-    textAlign: 'center',
-    lineHeight: 1.4,
-  },
-  errorAlert: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    border: '1px solid rgba(239, 68, 68, 0.4)',
-    color: '#f87171',
-    padding: '0.75rem',
-    borderRadius: '8px',
-    marginBottom: '1rem',
-    fontSize: '0.85rem',
-    textAlign: 'center',
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1rem',
-  },
-  inputGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.35rem',
-    textAlign: 'left',
-  },
-  label: {
-    fontSize: '0.8rem',
-    fontWeight: 600,
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  input: {
-    backgroundColor: '#0B0D13',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: '8px',
-    padding: '0.7rem 0.85rem',
-    color: '#ffffff',
-    fontSize: '0.9rem',
-    outline: 'none',
-  },
-  button: {
-    backgroundColor: '#3b82f6',
-    color: '#ffffff',
-    border: 'none',
-    padding: '0.8rem',
-    fontSize: '0.95rem',
-    borderRadius: '8px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    marginTop: '0.5rem',
-  },
-  toggleButton: {
-    background: 'transparent',
-    border: 'none',
-    color: 'rgba(255, 255, 255, 0.5)',
-    fontSize: '0.8rem',
-    marginTop: '1.25rem',
-    cursor: 'pointer',
-    width: '100%',
-    textAlign: 'center',
-    textDecoration: 'underline',
-  },
-};

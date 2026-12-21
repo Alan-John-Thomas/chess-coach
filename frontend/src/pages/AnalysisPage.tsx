@@ -8,6 +8,8 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
 import { gameApi } from '../api/gameApi';
+import { formatPlayerName, formatResultLabel } from '../utils/formatters';
+import { BrandKnightMark, IconArrowLeft } from '../components/ui/Icons';
 
 export default function AnalysisPage() {
   const { gameId } = useParams<{ gameId?: string }>();
@@ -28,7 +30,6 @@ export default function AnalysisPage() {
   const [isLoadingGame, setIsLoadingGame] = useState(false);
   const [gameLoadError, setGameLoadError] = useState<string | null>(null);
 
-  // Hydrate full game detail when visiting /analysis/:gameId (including F5 browser reload)
   useEffect(() => {
     if (!gameId || currentGame?.gameId === gameId) return;
 
@@ -64,7 +65,6 @@ export default function AnalysisPage() {
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
     : currentFen;
 
-  // Trigger Stockfish analysis automatically when active FEN changes (instant on cache hit, 250ms debounce on miss)
   useEffect(() => {
     const isCached = Boolean(useAnalysisStore.getState().analysesByFen[displayedFen]);
     if (isCached) {
@@ -85,94 +85,115 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-obsidian text-white overflow-hidden select-none font-sans">
-      {/* Top Navigation Bar */}
-      <header className="h-14 border-b border-white/10 px-6 flex items-center justify-between bg-panel shrink-0">
+    <div className="flex flex-col h-screen w-screen pine-canvas text-ivory overflow-hidden select-none p-3 gap-3">
+      {/* Floating Header Bar */}
+      <header className="h-12 floating-panel rounded-lg px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="text-xl">♟️</span>
-          <span className="font-bold text-base tracking-tight text-white/95 shrink-0">Chess Coach</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium shrink-0">
-            {currentGame
-              ? `${currentGame.whitePlayer} vs ${currentGame.blackPlayer} (${currentGame.result})`
-              : isLoadingGame
-              ? 'Loading Game...'
-              : 'Sandbox Studio'}
-          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/games')}
+            className="flex items-center gap-2 text-ivory hover:text-mint-soft transition cursor-pointer shrink-0"
+          >
+            <BrandKnightMark className="w-5 h-5 text-board-light" />
+            <span className="font-semibold text-sm tracking-tight">Chess Coach</span>
+          </button>
+
+          <span className="w-[1px] h-4 bg-line shrink-0" />
+
+          {currentGame ? (
+            <div className="flex items-center gap-2 min-w-0 text-xs">
+              <span className="text-ivory truncate">
+                {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
+                <span className="text-ivory-faint mx-0.5">vs</span>{' '}
+                {formatPlayerName(currentGame.blackPlayer, 'Black')}
+              </span>
+              <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/40 shrink-0 tabular-nums">
+                {formatResultLabel(currentGame.result)}
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs text-ivory-faint">
+              {isLoadingGame ? 'Loading game…' : 'Analysis board'}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-4 text-xs shrink-0">
           <button
+            type="button"
             onClick={() => navigate('/games')}
-            className="text-white/60 hover:text-white transition cursor-pointer"
+            className="text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
           >
-            ← My Games
+            <IconArrowLeft className="w-3.5 h-3.5" />
+            <span>Games</span>
           </button>
-          <div className="w-[1px] h-4 bg-white/10" />
-          <span className="text-white/50">{user?.email || 'Logged In'}</span>
+          <span className="w-[1px] h-3.5 bg-line" />
+          <span className="text-ivory-faint hidden sm:inline">{user?.email || ''}</span>
           <button
+            type="button"
             onClick={handleLogout}
-            className="px-2.5 py-1 bg-surface hover:bg-surface-hover border border-white/10 rounded-md text-white/70 hover:text-white transition cursor-pointer"
+            className="text-ivory-muted hover:text-ivory transition cursor-pointer"
           >
-            Logout
+            Sign out
           </button>
         </div>
       </header>
 
-      {/* Game Load Error Banner */}
+      {/* Error Strip */}
       {gameLoadError && (
-        <div className="mx-4 mt-3 px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300 flex items-center justify-between">
+        <div className="px-4 py-2 rounded-lg border border-peach/30 bg-peach/10 text-xs text-peach-soft flex items-center justify-between shrink-0">
           <span>Unable to load game: {gameLoadError}</span>
           <button
             type="button"
             onClick={() => navigate('/games')}
-            className="underline hover:text-white cursor-pointer"
+            className="underline underline-offset-2 hover:text-ivory cursor-pointer"
           >
-            Back to Library
+            Back to games
           </button>
         </div>
       )}
 
-      {/* Main 3-Column Studio Layout (3 : 5 : 4) */}
-      <main className="flex-1 grid grid-cols-12 gap-4 p-4 overflow-hidden min-h-0">
-        {/* Column 1: Analysis & Move List (3 cols) */}
-        <aside className="col-span-3 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden min-h-0 shadow-2xl">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3 shrink-0">
-            <h2 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Evaluation & Moves</h2>
+      {/* Subtle Floating 3-Column Workbench */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_336px] xl:grid-cols-[280px_minmax(0,1fr)_360px] gap-3 overflow-hidden min-h-0">
+        {/* Left: Floating Engine & Move Ledger */}
+        <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
+          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
+            <span className="text-[11px] font-medium text-ivory-faint uppercase tracking-[0.1em]">
+              Engine
+            </span>
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-1.5 h-1.5 rounded-full ${
                 analysisError
-                  ? 'bg-rose-400'
+                  ? 'bg-peach'
                   : isAnalyzing
-                  ? 'bg-amber-400 animate-ping'
-                  : 'bg-emerald-400 animate-pulse'
+                  ? 'bg-gold animate-pulse'
+                  : 'bg-mint'
               }`}
               title={
                 analysisError
-                  ? 'Engine Offline'
+                  ? 'Engine unavailable'
                   : isAnalyzing
-                  ? 'Calculating...'
-                  : 'Engine Ready'
+                  ? 'Calculating'
+                  : 'Ready'
               }
             />
           </div>
-
           <StockfishPanel />
         </aside>
 
-        {/* Column 2: Interactive Chessboard (5 cols) */}
-        <section className="col-span-5 bg-panel border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center overflow-hidden shadow-2xl">
+        {/* Center: Open Board Stage over Gradient */}
+        <section className="px-4 py-1 flex flex-col items-center justify-center overflow-hidden min-h-0">
           <ChessboardPanel />
         </section>
 
-        {/* Column 3: Raycast AI Coach Chat (4 cols) */}
-        <aside className="col-span-4 bg-panel border border-white/10 rounded-2xl p-4 flex flex-col overflow-hidden min-h-0 shadow-2xl">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-3 shrink-0">
-            <h2 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Raycast AI Coach</h2>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium">
-              DeepSeek-R1
+        {/* Right: Floating Coach Thread */}
+        <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
+          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
+            <span className="text-[11px] font-medium text-ivory-faint uppercase tracking-[0.1em]">
+              Coach
             </span>
+            <span className="text-[10px] font-mono text-ivory-faint">Stockfish + LLM</span>
           </div>
-
           <ChatPanel />
         </aside>
       </main>
