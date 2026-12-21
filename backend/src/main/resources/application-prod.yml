@@ -1,0 +1,57 @@
+spring:
+  # Database (supports full DATABASE_URL or individual host/port/name vars)
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME:chesscoach}}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  # Flyway owns schema migrations in prod
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  # Spring AI: disable Ollama in prod, use OpenAI-compatible API (Groq, OpenRouter, Gemini, etc.)
+  ai:
+    ollama:
+      chat:
+        enabled: false
+    openai:
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.4
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    context-path: /api
+
+# Matches JwtService @Value keys exactly
+security:
+  jwt:
+    secret-key: ${JWT_SECRET}
+    expiration-time: ${JWT_EXPIRATION_MS:86400000}
+
+app:
+  llm:
+    provider: ${APP_LLM_PROVIDER:openai}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  stockfish:
+    # Debian/Ubuntu apt installs Stockfish at /usr/games/stockfish
+    path: ${STOCKFISH_PATH:/usr/games/stockfish}
+    depth: ${STOCKFISH_DEPTH:16}
+
+logging:
+  level:
+    root: INFO
+    com.chesscoach: INFO
+    org.springframework.security: WARN

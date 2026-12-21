@@ -31,6 +31,12 @@ public class User implements UserDetails {
     @Column(name="created_at",updatable = false)
     private LocalDateTime createdAt;
 
+    // custom getter for user-name
+    // user-detail overrides getUsername which can cause conflict with the lombok getter for username
+    public String getDisplayName() {
+        return userName;
+    }
+
     //override and implement methods of the UserDetails
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
