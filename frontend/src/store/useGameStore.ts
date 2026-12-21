@@ -1,0 +1,239 @@
+import { create } from 'zustand';
+import { Chess } from 'chess.js';
+import { GameDetailDto } from '../types';
+
+export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export interface ActiveVariation {
+  baseFen: string;
+  uciMoves: string[];
+  sanMoves: string[];
+  fens: string[];
+  stepIndex: number; // 0 = baseFen, 1..uciMoves.length = variation plies
+  label: string;
+}
+
+export interface GameState {
+  // State
+  currentGame: GameDetailDto | null;
+  moves: string[];
+  fens: string[];
+  currentMoveIndex: number; // -1 = start position, 0 = after move 1
+  currentFen: string;
+  orientation: 'white' | 'black';
+  activeVariation: ActiveVariation | null;
+
+  // Actions
+  setGame: (game: GameDetailDto) => void;
+  goToMove: (index: number) => void;
+  nextMove: () => void;
+  prevMove: () => void;
+  firstMove: () => void;
+  lastMove: () => void;
+  flipBoard: () => void;
+  resetGame: () => void;
+  makeMove: (from: string, to: string, promotion?: string) => boolean;
+  startVariation: (baseFen: string, uciMoves: string[], label?: string) => boolean;
+  stepVariation: (stepIndex: number) => void;
+  nextVariationStep: () => void;
+  prevVariationStep: () => void;
+  stopVariation: () => void;
+}
+
+// how the store is initialized on startup
+// create fn is called with the arrow fn given below and zustand (create fn) will call this arrow fn with its set and get function
+export const useGameStore = create<GameState>((set, get) => ({
+  currentGame: null,
+  moves: [],
+  fens: [START_FEN],
+  currentMoveIndex: -1,
+  currentFen: START_FEN,
+  orientation: 'white',
+  activeVariation: null,
+
+  // Load a full game from the backend (backend sends gameDetailDto)
+  setGame: (game: GameDetailDto) => {
+    const fens = game.fens && game.fens.length > 0 ? game.fens : [START_FEN];
+    set({
+      currentGame: game,
+      moves: game.moves || [],
+      fens: fens,
+      currentMoveIndex: -1,
+      currentFen: fens[0] || START_FEN,
+      // Default orientation to white unless user played black
+      orientation: 'white',
+      activeVariation: null,
+    });
+  },
+
+  // Jump directly to a move index (-1 to moves.length - 1)
+  goToMove: (index: number) => {
+    const { moves, fens } = get();
+    if (index < -1 || index >= moves.length) return;
+
+    // fens[0] is start position; fens[index + 1] is position after moves[index]
+    const targetFen = fens[index + 1] || START_FEN;
+    set({
+      currentMoveIndex: index,
+      currentFen: targetFen,
+      activeVariation: null,
+    });
+  },
+
+  // Advance 1 move forward
+  nextMove: () => {
+    const { currentMoveIndex, moves, goToMove } = get();
+    if (currentMoveIndex < moves.length - 1) {
+      goToMove(currentMoveIndex + 1);
+    }
+  },
+
+  // Step 1 move backward
+  prevMove: () => {
+    const { currentMoveIndex, goToMove } = get();
+    if (currentMoveIndex > -1) {
+      goToMove(currentMoveIndex - 1);
+    }
+  },
+
+  // Jump to start of game
+  firstMove: () => {
+    get().goToMove(-1);
+  },
+
+  // Jump to final position of game
+  lastMove: () => {
+    const { moves, goToMove } = get();
+    if (moves.length > 0) {
+      goToMove(moves.length - 1);
+    }
+  },
+
+  // Toggle board perspective
+  flipBoard: () => {
+    set((state) => ({
+      orientation: state.orientation === 'white' ? 'black' : 'white',
+    }));
+  },
+
+  // Clear active game and reset to standard starting board
+  resetGame: () => {
+    set({
+      currentGame: null,
+      moves: [],
+      fens: [START_FEN],
+      currentMoveIndex: -1,
+      currentFen: START_FEN,
+      orientation: 'white',
+      activeVariation: null,
+    });
+  },
+
+  // Execute an interactive piece move on the active board
+  makeMove: (from: string, to: string, promotion = 'q') => {
+    const { currentFen, moves, fens, currentMoveIndex } = get();
+
+    try {
+      const chess = new Chess(currentFen);
+      const moveResult = chess.move({
+        from,
+        to,
+        promotion,
+      });
+
+      // Illegal move attempted
+      if (!moveResult) return false;
+
+      const newFen = chess.fen();
+      const newMoveSan = moveResult.san;
+
+      // Slice history up to current move (allows branching off variations)
+      const updatedMoves = [...moves.slice(0, currentMoveIndex + 1), newMoveSan];
+      const updatedFens = [...fens.slice(0, currentMoveIndex + 2), newFen];
+      const newIndex = currentMoveIndex + 1;
+
+      set({
+        moves: updatedMoves,
+        fens: updatedFens,
+        currentMoveIndex: newIndex,
+        currentFen: newFen,
+        activeVariation: null,
+      });
+
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Temporarily overlay an engine/coach UCI variation onto the board without overwriting game history
+  startVariation: (baseFen: string, uciMoves: string[], label = 'Coach Variation') => {
+    if (!baseFen || uciMoves.length === 0) return false;
+
+    try {
+      const chess = new Chess(baseFen);
+      const variationFens = [baseFen];
+      const sanMoves: string[] = [];
+
+      for (const uci of uciMoves) {
+        if (uci.length < 4) break;
+        const move = chess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.length > 4 ? uci[4] : undefined,
+        });
+        if (!move) break;
+        sanMoves.push(move.san);
+        variationFens.push(chess.fen());
+      }
+
+      if (sanMoves.length === 0) return false;
+
+      set({
+        activeVariation: {
+          baseFen,
+          uciMoves: uciMoves.slice(0, sanMoves.length),
+          sanMoves,
+          fens: variationFens,
+          stepIndex: 0,
+          label,
+        },
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  stepVariation: (stepIndex: number) => {
+    const { activeVariation } = get();
+    if (!activeVariation) return;
+    const clamped = Math.max(0, Math.min(activeVariation.fens.length - 1, stepIndex));
+    set({
+      activeVariation: {
+        ...activeVariation,
+        stepIndex: clamped,
+      },
+    });
+  },
+
+  nextVariationStep: () => {
+    const { activeVariation, stepVariation } = get();
+    if (!activeVariation) return;
+    if (activeVariation.stepIndex < activeVariation.fens.length - 1) {
+      stepVariation(activeVariation.stepIndex + 1);
+    }
+  },
+
+  prevVariationStep: () => {
+    const { activeVariation, stepVariation } = get();
+    if (!activeVariation) return;
+    if (activeVariation.stepIndex > 0) {
+      stepVariation(activeVariation.stepIndex - 1);
+    }
+  },
+
+  stopVariation: () => {
+    set({ activeVariation: null });
+  },
+}));
