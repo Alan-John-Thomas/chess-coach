@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { gameApi } from '../../api/gameApi';
 import { GameUploadResponse } from '../../types';
+import { IconClose, IconUpload } from '../ui/Icons';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -26,7 +27,9 @@ export default function UploadModal({
     if (!file) return;
     const maxBytes = 1024 * 1024;
     if (file.size > maxBytes) {
-      setError(`File is ${(file.size / 1024).toFixed(1)} KB. Maximum allowed is 1 MB (upload a single-game .pgn file).`);
+      setError(
+        `File is ${(file.size / 1024).toFixed(1)} KB. Maximum allowed is 1 MB (single-game PGN).`
+      );
       setSelectedFile(null);
       return;
     }
@@ -68,27 +71,26 @@ export default function UploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-panel border border-white/15 rounded-2xl p-6 shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+      <div className="w-full max-w-md bg-panel border border-line-strong rounded-md p-5 shadow-2xl">
+        <div className="flex items-start justify-between pb-3 border-b border-line">
           <div>
-            <h2 className="text-base font-bold text-white">Upload PGN Game</h2>
-            <p className="text-xs text-white/50 mt-0.5">
-              Import a standard `.pgn` file from Lichess or Chess.com
+            <h2 className="text-sm font-semibold text-ivory">Import PGN</h2>
+            <p className="text-xs text-ivory-faint mt-0.5">
+              Single-game .pgn file from Lichess or Chess.com (max 1 MB)
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
             disabled={isUploading}
-            className="text-white/50 hover:text-white text-sm px-2 py-1 rounded cursor-pointer disabled:opacity-40"
+            className="text-ivory-faint hover:text-ivory p-1 cursor-pointer disabled:opacity-40"
+            title="Close"
           >
-            ✕
+            <IconClose className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Dropzone */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -97,10 +99,10 @@ export default function UploadModal({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`mt-4 border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
+          className={`mt-4 border border-dashed rounded p-8 text-center cursor-pointer transition ${
             isDragging
-              ? 'border-blue-400 bg-blue-500/10'
-              : 'border-white/15 bg-surface/40 hover:border-white/30 hover:bg-surface/60'
+              ? 'border-mint bg-mint/10'
+              : 'border-line-strong bg-obsidian/60 hover:border-ivory-muted'
           }`}
         >
           <input
@@ -111,40 +113,35 @@ export default function UploadModal({
             onChange={(e) => handleFilePicked(e.target.files?.[0])}
           />
 
-          <div className="text-3xl mb-2">♟️</div>
+          <IconUpload className="w-6 h-6 mx-auto text-ivory-faint mb-2.5" />
           {selectedFile ? (
             <div className="space-y-1">
-              <div className="text-sm font-semibold text-emerald-300 truncate">
+              <div className="text-sm font-medium text-mint-soft truncate">
                 {selectedFile.name}
               </div>
-              <div className="text-xs text-white/45 font-mono">
-                {(selectedFile.size / 1024).toFixed(1)} KB • Ready to import
+              <div className="text-xs text-ivory-faint font-mono tabular-nums">
+                {(selectedFile.size / 1024).toFixed(1)} KB
               </div>
             </div>
           ) : (
-            <div className="space-y-1">
-              <div className="text-sm font-medium text-white/85">
-                Drop your PGN file here, or click to browse
-              </div>
-              <div className="text-xs text-white/40">Max file size 1 MB</div>
+            <div className="text-xs text-ivory-muted">
+              Drop a PGN file here, or click to browse
             </div>
           )}
         </div>
 
-        {/* Error Alert */}
         {error && (
-          <div className="mt-3 rounded-lg bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-xs text-rose-300">
+          <div className="mt-3 border-l-2 border-peach bg-peach/10 px-3 py-2 text-xs text-peach-soft">
             {error}
           </div>
         )}
 
-        {/* Actions */}
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleClose}
             disabled={isUploading}
-            className="px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-white/10 text-xs font-medium text-white/75 cursor-pointer disabled:opacity-40"
+            className="h-8 px-3 rounded border border-line hover:border-line-strong text-xs text-ivory-muted hover:text-ivory cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
@@ -152,9 +149,9 @@ export default function UploadModal({
             type="button"
             onClick={handleUpload}
             disabled={!selectedFile || isUploading}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-8 px-3.5 rounded bg-mint-deep hover:bg-mint-deep-hover text-xs font-medium text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {isUploading ? 'Parsing PGN...' : 'Import Game'}
+            {isUploading ? 'Importing…' : 'Import'}
           </button>
         </div>
       </div>

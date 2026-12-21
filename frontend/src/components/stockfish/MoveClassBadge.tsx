@@ -11,33 +11,33 @@ const CLASSIFICATION_META: Record<
 > = {
   BEST: {
     label: 'Best',
-    symbol: '★',
-    classes: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    symbol: '•',
+    classes: 'text-mint border-mint/30 bg-mint/10',
   },
   EXCELLENT: {
     label: 'Excellent',
     symbol: '!',
-    classes: 'bg-teal-500/15 text-teal-400 border-teal-500/30',
+    classes: 'text-mint-soft border-mint/20 bg-mint/8',
   },
   GOOD: {
     label: 'Good',
-    symbol: '✓',
-    classes: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+    symbol: '·',
+    classes: 'text-ivory-muted border-line bg-surface',
   },
   INACCURACY: {
     label: 'Inaccuracy',
     symbol: '?!',
-    classes: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    classes: 'text-gold border-gold/30 bg-gold/10',
   },
   MISTAKE: {
     label: 'Mistake',
     symbol: '?',
-    classes: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+    classes: 'text-peach border-peach/30 bg-peach/10',
   },
   BLUNDER: {
     label: 'Blunder',
     symbol: '??',
-    classes: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+    classes: 'text-[#e0746c] border-[#e0746c]/35 bg-[#e0746c]/10',
   },
 };
 
@@ -46,18 +46,36 @@ export default function MoveClassBadge({
   compact = false,
 }: MoveClassBadgeProps) {
   if (!classification) return null;
+  if (compact && (classification === 'GOOD' || classification === 'BEST' || classification === 'EXCELLENT')) return null;
 
   const meta = CLASSIFICATION_META[classification];
 
+  if (compact) {
+    return (
+      <span
+        className={`font-mono text-[10px] font-semibold tracking-tight ${
+          classification === 'BLUNDER'
+            ? 'text-[#e0746c]'
+            : classification === 'MISTAKE'
+            ? 'text-peach'
+            : classification === 'INACCURACY'
+            ? 'text-gold'
+            : 'text-mint'
+        }`}
+        title={meta.label}
+      >
+        {meta.symbol}
+      </span>
+    );
+  }
+
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border font-semibold tracking-tight ${
-        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'
-      } ${meta.classes}`}
+      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium tracking-tight ${meta.classes}`}
       title={meta.label}
     >
-      <span className="font-mono">{meta.symbol}</span>
-      {!compact && <span>{meta.label}</span>}
+      <span className="font-mono font-semibold">{meta.symbol}</span>
+      <span>{meta.label}</span>
     </span>
   );
 }

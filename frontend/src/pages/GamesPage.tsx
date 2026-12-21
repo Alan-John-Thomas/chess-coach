@@ -7,11 +7,23 @@ import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
 import { GameSummaryDto } from '../types';
 import UploadModal from '../components/game/UploadModal';
+import {
+  formatPlayerName,
+  formatResultLabel,
+  isBlackWin,
+  isWhiteWin,
+} from '../utils/formatters';
+import {
+  BrandKnightMark,
+  IconArrowRight,
+  IconSearch,
+  IconUpload,
+} from '../components/ui/Icons';
 
-function resultBadgeClasses(result: string): string {
-  if (result === '1-0') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-  if (result === '0-1') return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-  return 'bg-white/10 text-white/70 border-white/15';
+function resultClasses(result: string): string {
+  if (isWhiteWin(result)) return 'text-mint-soft border-mint/30 bg-mint/10';
+  if (isBlackWin(result)) return 'text-peach-soft border-peach/30 bg-peach/10';
+  return 'text-ivory-muted border-line bg-surface';
 }
 
 export default function GamesPage() {
@@ -70,158 +82,155 @@ export default function GamesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-obsidian text-white flex flex-col font-sans">
-      {/* Header */}
-      <header className="h-14 border-b border-white/10 px-6 flex items-center justify-between bg-panel shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-xl">♟️</span>
-          <span className="font-bold text-base tracking-tight text-white/95">Chess Coach</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-surface text-white/70 border border-white/10 font-medium">
-            Library
-          </span>
+    <div className="min-h-screen pine-canvas text-ivory flex flex-col p-3 gap-3">
+      {/* Floating Header */}
+      <header className="h-12 floating-panel rounded-lg px-5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
+          <BrandKnightMark className="w-5 h-5 text-board-light" />
+          <span className="font-semibold text-sm tracking-tight text-ivory">Chess Coach</span>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex items-center gap-4 text-xs">
           <button
             type="button"
             onClick={handleOpenSandbox}
-            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-white/10 text-white/80 hover:text-white transition cursor-pointer font-medium"
+            className="text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
           >
-            Sandbox Board →
+            <span>Open board</span>
+            <IconArrowRight className="w-3.5 h-3.5" />
           </button>
-          <div className="w-[1px] h-4 bg-white/10" />
-          <span className="text-white/50">{user?.email || 'Guest'}</span>
+          <span className="w-[1px] h-3.5 bg-line" />
+          <span className="text-ivory-faint hidden sm:inline">{user?.email || ''}</span>
           <button
             type="button"
             onClick={handleLogout}
-            className="px-2.5 py-1.5 bg-surface hover:bg-surface-hover border border-white/10 rounded-md text-white/70 hover:text-white transition cursor-pointer"
+            className="text-ivory-muted hover:text-ivory transition cursor-pointer"
           >
-            Logout
+            Sign out
           </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-6 py-8">
-        {/* Title & Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-6 py-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-line">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">My Games</h1>
-            <p className="text-xs text-white/50 mt-1">
-              Upload PGN files or select any saved game to launch Stockfish & AI Coach analysis.
+            <h1 className="text-2xl font-semibold tracking-tight text-ivory">Games</h1>
+            <p className="text-xs text-ivory-faint mt-1">
+              {games.length} {games.length === 1 ? 'saved game' : 'saved games'}
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => setIsUploadOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-xs font-semibold text-white transition cursor-pointer shadow-lg shrink-0"
+            className="h-9 px-3.5 rounded bg-mint-deep hover:bg-mint-deep-hover text-xs font-medium text-ivory transition cursor-pointer inline-flex items-center gap-2 shrink-0"
           >
-            + Upload PGN
+            <IconUpload className="w-3.5 h-3.5" />
+            <span>Import PGN</span>
           </button>
         </div>
 
-        {/* Search Filter */}
-        <div className="mb-5">
+        {/* Search Input */}
+        <div className="relative mt-5 mb-4">
+          <IconSearch className="w-4 h-4 text-ivory-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by player name or event..."
-            className="w-full bg-panel border border-white/10 focus:border-blue-500/50 focus:outline-none rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/35"
+            placeholder="Search player or event"
+            className="w-full bg-panel border border-line focus:border-line-strong focus:outline-none rounded pl-9 pr-3 py-2 text-[13px] text-ivory placeholder-ivory-faint"
           />
         </div>
 
-        {/* Error Banner */}
+        {/* Error Strip */}
         {error && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-3 text-xs text-rose-300">
+          <div className="mb-4 border-l-2 border-peach bg-peach/10 px-3.5 py-2.5 text-xs text-peach-soft flex items-center justify-between gap-3">
             <span>Unable to load games: {error}</span>
             <button
               type="button"
               onClick={() => void fetchGames()}
-              className="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 font-medium cursor-pointer"
+              className="underline underline-offset-2 hover:text-ivory cursor-pointer"
             >
               Retry
             </button>
           </div>
         )}
 
-        {/* Loading State */}
+        {/* Games Ledger */}
         {isLoading ? (
-          <div className="space-y-3">
+          <div className="divide-y divide-line border-y border-line">
             {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-20 rounded-2xl bg-panel border border-white/10 animate-pulse"
-              />
+              <div key={n} className="h-16 bg-panel/40 animate-pulse" />
             ))}
           </div>
         ) : filteredGames.length === 0 ? (
-          <div className="rounded-2xl bg-panel border border-dashed border-white/15 p-12 text-center">
-            <div className="text-3xl mb-3">📂</div>
-            <div className="text-sm font-semibold text-white/85">
-              {games.length === 0 ? 'No PGN games uploaded yet' : 'No games match your search'}
+          <div className="border border-dashed border-line rounded-md py-16 px-6 text-center">
+            <div className="w-12 h-12 rounded-[6px] bg-peach/90 flex items-center justify-center p-1.5 mx-auto mb-3 border border-ivory/15">
+              <img src="/pieces/bK.png" alt="" className="w-full h-full object-contain" />
             </div>
-            <p className="text-xs text-white/45 mt-1 max-w-sm mx-auto">
+            <div className="text-sm font-medium text-ivory">
+              {games.length === 0 ? 'No games yet' : 'No matching games'}
+            </div>
+            <p className="text-xs text-ivory-faint mt-1 max-w-xs mx-auto">
               {games.length === 0
-                ? 'Import your first `.pgn` file to analyze moves with Stockfish 16 and DeepSeek-R1.'
-                : 'Try clearing your search filter or upload a new game.'}
+                ? 'Import a single-game .pgn file to review it with Stockfish and the coach.'
+                : 'Clear the search filter or import another game.'}
             </p>
             {games.length === 0 && (
               <button
                 type="button"
                 onClick={() => setIsUploadOpen(true)}
-                className="mt-4 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer"
+                className="mt-4 h-9 px-3.5 rounded bg-mint-deep hover:bg-mint-deep-hover text-xs font-medium text-ivory cursor-pointer"
               >
-                Upload First PGN
+                Import first PGN
               </button>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="border-y border-line divide-y divide-line">
             {filteredGames.map((game) => (
-              <div
+              <button
                 key={game.gameId}
-                className="bg-panel border border-white/10 hover:border-white/20 rounded-2xl px-5 py-4 flex items-center justify-between gap-4 transition shadow-lg"
+                type="button"
+                onClick={() => navigate(`/analysis/${game.gameId}`)}
+                className="w-full py-3.5 px-2 flex items-center justify-between gap-4 hover:bg-panel transition cursor-pointer text-left group"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="text-sm font-semibold text-white">
-                      {game.whitePlayer} <span className="text-white/40 font-normal">vs</span>{' '}
-                      {game.blackPlayer}
+                    <span className="text-[14px] font-medium text-ivory group-hover:text-mint-soft transition">
+                      {formatPlayerName(game.whitePlayer, 'White')}{' '}
+                      <span className="text-ivory-faint font-normal">vs</span>{' '}
+                      {formatPlayerName(game.blackPlayer, 'Black')}
                     </span>
                     <span
-                      className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded border ${resultBadgeClasses(
+                      className={`text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-[3px] border tabular-nums ${resultClasses(
                         game.result
                       )}`}
                     >
-                      {game.result}
+                      {formatResultLabel(game.result)}
                     </span>
                   </div>
 
-                  <div className="text-xs text-white/45 mt-1 flex items-center gap-2 flex-wrap">
-                    <span>{game.event || 'Casual / Uploaded Game'}</span>
-                    <span>•</span>
-                    <span className="font-mono">
+                  <div className="text-xs text-ivory-faint mt-1 flex items-center gap-2">
+                    <span>{game.event || 'Uploaded game'}</span>
+                    <span>·</span>
+                    <span className="font-mono tabular-nums">
                       {game.gameDate || new Date(game.uploadedAt).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => navigate(`/analysis/${game.gameId}`)}
-                  className="px-4 py-2 rounded-xl bg-surface hover:bg-blue-600 border border-white/10 hover:border-blue-500 text-xs font-semibold text-white transition cursor-pointer shrink-0"
-                >
-                  Analyze →
-                </button>
-              </div>
+                <span className="text-xs text-ivory-faint group-hover:text-ivory transition inline-flex items-center gap-1 shrink-0">
+                  <span>Analyze</span>
+                  <IconArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
             ))}
           </div>
         )}
       </main>
 
-      {/* PGN Upload Modal */}
       <UploadModal
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
