@@ -101,7 +101,7 @@ export default function UploadModal({
           onClick={() => fileInputRef.current?.click()}
           className={`mt-4 border border-dashed rounded p-8 text-center cursor-pointer transition ${
             isDragging
-              ? 'border-mint bg-mint/10'
+              ? 'border-accent bg-accent/10'
               : 'border-line-strong bg-obsidian/60 hover:border-ivory-muted'
           }`}
         >
@@ -116,7 +116,7 @@ export default function UploadModal({
           <IconUpload className="w-6 h-6 mx-auto text-ivory-faint mb-2.5" />
           {selectedFile ? (
             <div className="space-y-1">
-              <div className="text-sm font-medium text-mint-soft truncate">
+              <div className="text-sm font-medium text-accent-soft truncate">
                 {selectedFile.name}
               </div>
               <div className="text-xs text-ivory-faint font-mono tabular-nums">
@@ -149,7 +149,7 @@ export default function UploadModal({
             type="button"
             onClick={handleUpload}
             disabled={!selectedFile || isUploading}
-            className="h-8 px-3.5 rounded bg-mint-deep hover:bg-mint-deep-hover text-xs font-medium text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-8 px-3.5 rounded-md bg-accent hover:bg-accent-hover text-xs font-semibold text-accent-ink transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isUploading ? 'Importing…' : 'Import'}
           </button>

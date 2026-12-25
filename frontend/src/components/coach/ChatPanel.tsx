@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useChatStore } from '../../store/useChatStore';
-import { useLlmStore } from '../../store/useLlmStore';
+import { LLM_PROVIDER_OPTIONS, useLlmStore } from '../../store/useLlmStore';
 import { toSanMove } from '../../utils/formatters';
 import MessageBubble from './MessageBubble';
 import QuickChips from './QuickChips';
@@ -30,6 +30,7 @@ export default function ChatPanel() {
 
   const provider = useLlmStore((s) => s.provider);
   const apiKey = useLlmStore((s) => s.apiKey);
+  const model = useLlmStore((s) => s.model);
   const serverConfigured = useLlmStore((s) => s.serverConfigured);
   const isSettingsOpen = useLlmStore((s) => s.isSettingsOpen);
   const checkServerStatus = useLlmStore((s) => s.checkServerStatus);
@@ -110,16 +111,16 @@ export default function ChatPanel() {
           onClick={toggleSettings}
           className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-mono transition cursor-pointer ${
             hasUserKey
-              ? 'border-mint/35 text-mint-soft bg-mint/10'
+              ? 'border-[#5c9c49]/40 text-[#8ed079] bg-[#5c9c49]/12'
               : needsKey
-              ? 'border-peach/45 text-peach-soft bg-peach/10'
+              ? 'border-peach/45 text-peach-soft bg-peach/12'
               : 'border-line text-ivory-muted hover:text-ivory hover:border-line-strong'
           }`}
           title="Configure API key (BYOK)"
         >
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              hasUserKey || serverConfigured ? 'bg-mint' : needsKey ? 'bg-peach' : 'bg-ivory-faint'
+              hasUserKey || serverConfigured ? 'bg-[#5c9c49]' : needsKey ? 'bg-peach' : 'bg-ivory-faint'
             }`}
           />
           <span>{needsKey ? 'Connect LLM' : statusText}</span>
@@ -140,32 +141,42 @@ export default function ChatPanel() {
             Loading thread…
           </div>
         ) : messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-6">
-            <img
-              src="/pieces/wN.png"
-              alt="Coach"
-              className="w-10 h-10 object-contain opacity-65 mb-3"
-            />
-            <div className="text-sm font-medium text-ivory">
-              {needsKey ? 'Connect an LLM to start' : 'Ask about this position'}
+          isSettingsOpen || needsKey ? null : (
+            <div className="h-full flex flex-col items-center justify-center text-center px-6">
+              <div className="w-12 h-12 rounded-lg bg-surface border border-line flex items-center justify-center p-2 mb-3">
+                <img
+                  src="/images/brand-emblem.png"
+                  alt="Coach"
+                  className="w-full h-full object-contain opacity-90"
+                />
+              </div>
+              <div className="text-sm font-medium text-ivory">
+                Ask about this position
+              </div>
+              <p className="text-xs text-ivory-faint mt-1.5 max-w-[240px] leading-relaxed">
+                Questions include the current FEN and Stockfish evaluation automatically.
+              </p>
             </div>
-            <p className="text-xs text-ivory-faint mt-1.5 max-w-[240px] leading-relaxed">
-              {needsKey
-                ? 'Choose a provider above and paste your API key. Stockfish analysis works either way.'
-                : 'Questions include the current FEN and Stockfish evaluation automatically.'}
-            </p>
-          </div>
+          )
         ) : (
           messages.map((msg) => <MessageBubble key={msg.id} message={msg} />)
         )}
 
         {isSending && (
           <div className="flex items-center justify-between gap-2 text-xs text-ivory-faint font-mono">
-            <span>Evaluating position…</span>
+            <span className="truncate">
+              Evaluating via{' '}
+              {hasUserKey
+                ? model.trim() ||
+                  LLM_PROVIDER_OPTIONS.find((p) => p.id === provider)?.defaultModel ||
+                  provider
+                : 'server'}
+              …
+            </span>
             <button
               type="button"
               onClick={cancelSending}
-              className="text-[11px] font-sans text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
+              className="shrink-0 text-[11px] font-sans text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
             >
               Cancel
             </button>
@@ -227,7 +238,7 @@ export default function ChatPanel() {
             <button
               type="submit"
               disabled={!input.trim() || isLoadingHistory || needsKey}
-              className="h-9 w-9 flex items-center justify-center bg-mint-deep hover:bg-mint-deep-hover text-ivory rounded transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+              className="h-9 w-9 flex items-center justify-center bg-accent hover:bg-accent-hover text-accent-ink rounded-md transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
               title="Send (Enter)"
             >
               <IconSend className="w-4 h-4" />

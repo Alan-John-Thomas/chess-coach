@@ -9,7 +9,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
 import { gameApi } from '../api/gameApi';
 import { formatPlayerName, formatResultLabel } from '../utils/formatters';
-import { BrandKnightMark, IconArrowLeft } from '../components/ui/Icons';
+import { IconArrowLeft } from '../components/ui/Icons';
 
 export default function AnalysisPage() {
   const { gameId } = useParams<{ gameId?: string }>();
@@ -85,17 +85,21 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen pine-canvas text-ivory overflow-hidden select-none p-3 gap-3">
+    <div className="flex flex-col h-screen w-screen studio-canvas text-ivory overflow-hidden select-none p-3 gap-3">
       {/* Floating Header Bar */}
       <header className="h-12 floating-panel rounded-lg px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => navigate('/games')}
-            className="flex items-center gap-2 text-ivory hover:text-mint-soft transition cursor-pointer shrink-0"
+            className="flex items-center gap-2 text-ivory hover:text-accent-soft transition cursor-pointer shrink-0"
           >
-            <BrandKnightMark className="w-5 h-5 text-board-light" />
-            <span className="font-semibold text-sm tracking-tight">Chess Coach</span>
+            <img
+              src="/images/brand-emblem.png"
+              alt="Chess Coach"
+              className="w-6 h-6 object-contain"
+            />
+            <span className="font-display font-semibold text-[16px] tracking-tight">Chess Coach</span>
           </button>
 
           <span className="w-[1px] h-4 bg-line shrink-0" />
@@ -107,7 +111,7 @@ export default function AnalysisPage() {
                 <span className="text-ivory-faint mx-0.5">vs</span>{' '}
                 {formatPlayerName(currentGame.blackPlayer, 'Black')}
               </span>
-              <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/40 shrink-0 tabular-nums">
+              <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/50 shrink-0 tabular-nums">
                 {formatResultLabel(currentGame.result)}
               </span>
             </div>
@@ -125,10 +129,10 @@ export default function AnalysisPage() {
             className="text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
           >
             <IconArrowLeft className="w-3.5 h-3.5" />
-            <span>Games</span>
+            <span>Library</span>
           </button>
           <span className="w-[1px] h-3.5 bg-line" />
-          <span className="text-ivory-faint hidden sm:inline">{user?.email || ''}</span>
+          <span className="text-ivory-faint hidden sm:inline font-mono">{user?.email || ''}</span>
           <button
             type="button"
             onClick={handleLogout}
@@ -141,33 +145,33 @@ export default function AnalysisPage() {
 
       {/* Error Strip */}
       {gameLoadError && (
-        <div className="px-4 py-2 rounded-lg border border-peach/30 bg-peach/10 text-xs text-peach-soft flex items-center justify-between shrink-0">
+        <div className="px-4 py-2 rounded-lg border border-[#d94848]/40 bg-[#d94848]/10 text-xs text-[#f28b8b] flex items-center justify-between shrink-0">
           <span>Unable to load game: {gameLoadError}</span>
           <button
             type="button"
             onClick={() => navigate('/games')}
             className="underline underline-offset-2 hover:text-ivory cursor-pointer"
           >
-            Back to games
+            Back to library
           </button>
         </div>
       )}
 
       {/* Subtle Floating 3-Column Workbench */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_336px] xl:grid-cols-[280px_minmax(0,1fr)_360px] gap-3 overflow-hidden min-h-0">
-        {/* Left: Floating Engine & Move Ledger */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-3 overflow-hidden min-h-0">
+        {/* Left: Floating Engine, Graph & Chess.com-style Annotated Moves */}
         <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
           <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[11px] font-medium text-ivory-faint uppercase tracking-[0.1em]">
+            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
               Engine
             </span>
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
+              className={`w-2 h-2 rounded-full ${
                 analysisError
-                  ? 'bg-peach'
+                  ? 'bg-[#d94848]'
                   : isAnalyzing
                   ? 'bg-gold animate-pulse'
-                  : 'bg-mint'
+                  : 'bg-[#5c9c49]'
               }`}
               title={
                 analysisError
@@ -181,15 +185,15 @@ export default function AnalysisPage() {
           <StockfishPanel />
         </aside>
 
-        {/* Center: Open Board Stage over Gradient */}
-        <section className="px-4 py-1 flex flex-col items-center justify-center overflow-hidden min-h-0">
+        {/* Center: Open Board Stage shifted slightly upward for fuller hero presence */}
+        <section className="px-4 pt-1 pb-2 flex flex-col items-center justify-start overflow-hidden min-h-0">
           <ChessboardPanel />
         </section>
 
         {/* Right: Floating Coach Thread */}
         <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
           <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[11px] font-medium text-ivory-faint uppercase tracking-[0.1em]">
+            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
               Coach
             </span>
             <span className="text-[10px] font-mono text-ivory-faint">Stockfish + LLM</span>

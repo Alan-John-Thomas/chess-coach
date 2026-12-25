@@ -57,7 +57,7 @@ export default function LlmConnectPanel({ onCancel }: LlmConnectPanelProps) {
             onClick={() => setDraftProvider(opt.id)}
             className={`py-1.5 rounded text-[11px] font-medium border transition cursor-pointer ${
               draftProvider === opt.id
-                ? 'bg-mint/15 border-mint/45 text-mint-soft'
+                ? 'bg-accent/18 border-accent/55 text-accent-soft'
                 : 'bg-panel border-line text-ivory-muted hover:text-ivory'
             }`}
           >
@@ -124,7 +124,7 @@ export default function LlmConnectPanel({ onCancel }: LlmConnectPanelProps) {
           <button
             type="submit"
             disabled={!draftKey.trim()}
-            className="h-7 px-3 rounded bg-mint-deep hover:bg-mint-deep-hover text-[11px] font-medium text-ivory cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-7 px-3 rounded bg-accent hover:bg-accent-hover text-[11px] font-semibold text-accent-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Connect
           </button>
