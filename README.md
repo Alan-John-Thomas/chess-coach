@@ -116,7 +116,7 @@ The backend uses Spring AI's `Map<String, ChatModel>` selector driven by `APP_LL
 APP_LLM_PROVIDER=openai
 OPENAI_BASE_URL=https://api.groq.com/openai
 OPENAI_API_KEY=gsk_your_key_here
-OPENAI_MODEL=llama-3.3-70b-versatile
+OPENAI_MODEL=openai/gpt-oss-120b
 ```
 
 **Google Gemini (OpenAI-compat endpoint):**
@@ -124,7 +124,7 @@ OPENAI_MODEL=llama-3.3-70b-versatile
 APP_LLM_PROVIDER=openai
 OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 OPENAI_API_KEY=your_gemini_key_here
-OPENAI_MODEL=gemini-2.0-flash
+OPENAI_MODEL=gemini-3.1-flash-lite
 ```
 
 **OpenRouter (`:free` models):**
@@ -132,7 +132,7 @@ OPENAI_MODEL=gemini-2.0-flash
 APP_LLM_PROVIDER=openai
 OPENAI_BASE_URL=https://openrouter.ai/api
 OPENAI_API_KEY=sk-or-your_key_here
-OPENAI_MODEL=deepseek/deepseek-r1:free
+OPENAI_MODEL=openrouter/free
 ```
 
 **OpenAI directly:**

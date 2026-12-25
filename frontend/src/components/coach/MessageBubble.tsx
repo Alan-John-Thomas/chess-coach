@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChatMessageDto } from '../../types';
 import { uciLineToSan } from '../../utils/evalUtils';
 import { useGameStore } from '../../store/useGameStore';
@@ -20,6 +20,91 @@ function splitThinkingContent(raw: string): { thinking: string | null; answer: s
     thinking: thinking || null,
     answer: answer || raw.trim(),
   };
+}
+
+/**
+ * Lightweight, XSS-safe inline renderer for **bold** and `code` tokens inside coach replies.
+ */
+function renderInline(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ivory">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="font-mono text-[12px] text-mint-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+/**
+ * Renders basic markdown blocks (headings, bullet lists, paragraphs) cleanly without extra deps.
+ */
+function renderFormattedContent(raw: string): React.ReactNode {
+  const lines = raw.split(/\r?\n/);
+  const nodes: React.ReactNode[] = [];
+  let bullets: string[] = [];
+
+  const flushBullets = (keyPrefix: number) => {
+    if (bullets.length === 0) return;
+    nodes.push(
+      <ul key={`ul-${keyPrefix}`} className="list-disc pl-4 space-y-1 text-ivory/90">
+        {bullets.map((b, i) => (
+          <li key={i} className="leading-relaxed">
+            {renderInline(b)}
+          </li>
+        ))}
+      </ul>
+    );
+    bullets = [];
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushBullets(idx);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+    if (headingMatch) {
+      flushBullets(idx);
+      nodes.push(
+        <div key={`h-${idx}`} className="text-[12px] font-semibold text-mint-soft pt-1">
+          {renderInline(headingMatch[1])}
+        </div>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    if (bulletMatch) {
+      bullets.push(bulletMatch[1]);
+      return;
+    }
+
+    flushBullets(idx);
+    nodes.push(
+      <p key={`p-${idx}`} className="leading-relaxed text-ivory/95">
+        {renderInline(trimmed)}
+      </p>
+    );
+  });
+
+  flushBullets(lines.length);
+  return <div className="space-y-2">{nodes}</div>;
 }
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
@@ -112,8 +197,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         </div>
       )}
 
-      <div className="text-[13px] text-ivory/95 leading-relaxed whitespace-pre-wrap select-text">
-        {answer}
+      <div className="text-[13px] select-text w-full">
+        {renderFormattedContent(answer)}
       </div>
 
       {variationSan.length > 0 && message.moveContextFen && (

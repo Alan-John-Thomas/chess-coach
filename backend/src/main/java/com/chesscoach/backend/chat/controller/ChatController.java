@@ -6,6 +6,7 @@ import com.chesscoach.backend.chat.dto.ChatSessionDto;
 import com.chesscoach.backend.chat.dto.SendMessageRequest;
 import com.chesscoach.backend.chat.entity.ChatSession;
 import com.chesscoach.backend.chat.service.ChatService;
+import com.chesscoach.backend.llm.dto.LlmOverride;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -44,8 +45,12 @@ public class ChatController {
     public ResponseEntity<ChatMessageDto> sendMessage(
             @PathVariable UUID sessionId,
             @AuthenticationPrincipal User user,
-            @Valid @RequestBody SendMessageRequest request
+            @Valid @RequestBody SendMessageRequest request,
+            @RequestHeader(value = "X-LLM-Provider", required = false) String llmProvider,
+            @RequestHeader(value = "X-LLM-Api-Key", required = false) String llmApiKey,
+            @RequestHeader(value = "X-LLM-Model", required = false) String llmModel
     ){
-        return ResponseEntity.ok(chatService.sendMessage(sessionId,user,request));
+        LlmOverride override = new LlmOverride(llmProvider, llmApiKey, llmModel);
+        return ResponseEntity.ok(chatService.sendMessage(sessionId, user, request, override));
     }
 }
