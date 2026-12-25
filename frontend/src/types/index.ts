@@ -86,6 +86,7 @@ export interface ChatMessageDto {
     moveContextFen: string | null;
     boardVariation: string | null; // JSON string array of UCI moves, e.g. '["e2e4", "e7e5"]'
     createdAt: string;
+    modelLabel?: string; // Client-side label of the LLM that generated this reply
 }
 
 export interface SendMessageRequest {

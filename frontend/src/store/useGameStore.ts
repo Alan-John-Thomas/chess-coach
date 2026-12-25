@@ -131,7 +131,35 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   // Execute an interactive piece move on the active board
   makeMove: (from: string, to: string, promotion = 'q') => {
-    const { currentFen, moves, fens, currentMoveIndex } = get();
+    const { currentGame, currentFen, moves, fens, currentMoveIndex, activeVariation } = get();
+
+    // If exploring a custom "what-if" line over a saved game, extend that overlay instead of mutating PGN
+    if (activeVariation && activeVariation.label === 'Custom line') {
+      try {
+        const baseForStep = activeVariation.fens[activeVariation.stepIndex] || activeVariation.baseFen;
+        const chess = new Chess(baseForStep);
+        const moveResult = chess.move({ from, to, promotion });
+        if (!moveResult) return false;
+
+        const nextUci = `${moveResult.from}${moveResult.to}${moveResult.promotion || ''}`;
+        const updatedUci = [...activeVariation.uciMoves.slice(0, activeVariation.stepIndex), nextUci];
+        const updatedSan = [...activeVariation.sanMoves.slice(0, activeVariation.stepIndex), moveResult.san];
+        const updatedFens = [...activeVariation.fens.slice(0, activeVariation.stepIndex + 1), chess.fen()];
+
+        set({
+          activeVariation: {
+            ...activeVariation,
+            uciMoves: updatedUci,
+            sanMoves: updatedSan,
+            fens: updatedFens,
+            stepIndex: activeVariation.stepIndex + 1,
+          },
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     try {
       const chess = new Chess(currentFen);
@@ -146,8 +174,35 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       const newFen = chess.fen();
       const newMoveSan = moveResult.san;
+      const newMoveUci = `${moveResult.from}${moveResult.to}${moveResult.promotion || ''}`;
 
-      // Slice history up to current move (allows branching off variations)
+      // When a saved PGN game is loaded, NEVER overwrite its move list on a custom move
+      if (currentGame) {
+        const nextGameMove = moves[currentMoveIndex + 1];
+        if (nextGameMove && (nextGameMove === newMoveSan || nextGameMove === newMoveUci)) {
+          set({
+            currentMoveIndex: currentMoveIndex + 1,
+            currentFen: fens[currentMoveIndex + 2] || newFen,
+            activeVariation: null,
+          });
+          return true;
+        }
+
+        // Open non-destructive Custom line overlay so original PGN stays intact
+        set({
+          activeVariation: {
+            baseFen: currentFen,
+            uciMoves: [newMoveUci],
+            sanMoves: [newMoveSan],
+            fens: [currentFen, newFen],
+            stepIndex: 1,
+            label: 'Custom line',
+          },
+        });
+        return true;
+      }
+
+      // Sandbox board (no saved game): allow normal branching
       const updatedMoves = [...moves.slice(0, currentMoveIndex + 1), newMoveSan];
       const updatedFens = [...fens.slice(0, currentMoveIndex + 2), newFen];
       const newIndex = currentMoveIndex + 1;
