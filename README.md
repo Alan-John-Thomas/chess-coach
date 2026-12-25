@@ -9,8 +9,23 @@
 
 Chess Coach is a full-stack chess analysis and coaching application that pairs **Stockfish** UCI evaluations with **LLM** explanations grounded in actual engine lines. Import PGN games, review moves with classifications and an interactive advantage graph, test candidate lines without overwriting game history, and ask position-aware coaching questions using either a server-configured AI provider or your own API key.
 
-**Status:** `v1.0.0` (Phase 1 complete — self-hostable via Docker Compose and ready for cloud deployment).  
+**Status:** `v1.0.0` (Phase 1 complete — self-hostable via Docker Compose and ready for free-tier cloud deployment).  
 See [Roadmap](#roadmap) for planned Phase 2 work and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+
+---
+
+## Screenshots
+
+| Analysis Board (`1440×900`) | Game Library & Inspector (`1440×900`) |
+|---|---|
+| ![Analysis Board](docs/screenshot-analysis.png) | ![Game Library](docs/screenshot-library.png) |
+
+<details>
+<summary>Login Screen</summary>
+
+![Login Screen](docs/screenshot-login.png)
+
+</details>
 
 ---
 
@@ -110,6 +125,38 @@ docker compose up --build
 ```
 
 Open **`http://localhost:5173`**, register an account, and upload a single-game `.pgn` file or jump straight to the analysis board.
+
+---
+
+## Free Cloud Deployment (Vercel + Render + Neon)
+
+This repository includes ready-to-use configs for zero-cost hosting:
+- **Database**: [Neon](https://neon.tech/) or [Supabase](https://supabase.com/) free PostgreSQL 15+ tier.
+- **Backend**: [`render.yaml`](render.yaml) deploys `backend/Dockerfile` (Java 21 + Stockfish) on Render's free Docker web service tier.
+- **Frontend**: [`frontend/vercel.json`](frontend/vercel.json) configures Vite + React Router SPA rewrites for Vercel.
+
+### 1. Provision PostgreSQL (Neon / Supabase)
+Create a database and note its **JDBC URL** (`jdbc:postgresql://<host>/<db>?sslmode=require`), username, and password. Flyway runs `V1`–`V4` automatically on startup.
+
+### 2. Deploy Backend (Render Blueprint)
+1. In Render, choose **New → Blueprint** and select this repository (uses [`render.yaml`](render.yaml)).
+2. Fill the prompted secret environment variables:
+   - `DATABASE_URL` — JDBC URL from Step 1
+   - `DB_USERNAME` / `DB_PASSWORD`
+   - `JWT_SECRET` — generate with `openssl rand -base64 32` (44 Base64 chars)
+   - `CORS_ALLOWED_ORIGINS` — your Vercel URL (update after Step 3, e.g. `https://chess-coach.vercel.app`, no trailing slash)
+   - *(Optional)* `OPENAI_API_KEY` — leave `not-configured` for pure browser BYOK mode, or set a free Groq key to enable coach chat without user keys.
+3. Note the deployed Render backend URL (e.g. `https://chess-coach-backend.onrender.com`).
+
+*(Note: `STOCKFISH_DEPTH` defaults to `14` in `render.yaml` for free-tier latency; Render free services also spin down when idle.)*
+
+### 3. Deploy Frontend (Vercel)
+1. Import this repository in Vercel with **Root Directory** set to `frontend` (picks up [`frontend/vercel.json`](frontend/vercel.json)).
+2. Add environment variable (see [`frontend/.env.example`](frontend/.env.example)):
+   ```env
+   VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api
+   ```
+3. Deploy, then paste the live Vercel origin back into Render's `CORS_ALLOWED_ORIGINS` and trigger a redeploy.
 
 ---
 
@@ -294,6 +341,8 @@ chess-coach/
 ├── frontend/
 │   ├── Dockerfile                 # Multi-stage Vite build + Nginx SPA server
 │   ├── nginx.conf                 # SPA history fallback & static asset caching
+│   ├── vercel.json                # Vercel SPA rewrites for React Router
+│   ├── .env.example               # Frontend API URL template
 │   ├── public/
 │   │   ├── images/                # login-hero.jpg, brand-emblem.png
 │   │   └── pieces/                # Custom illustrated Staunton PNG piece set
@@ -305,10 +354,15 @@ chess-coach/
 │       ├── types/
 │       └── utils/                 # evalUtils, formatters
 ├── docs/
-│   └── backend_architecture_uml.png
+│   ├── backend_architecture_uml.png
+│   ├── screenshot-analysis.png
+│   ├── screenshot-library.png
+│   └── screenshot-login.png
 ├── docker-compose.yaml            # db + backend + frontend one-command stack
+├── render.yaml                    # Render free-tier Docker blueprint (backend)
 ├── .env.example
 ├── CONTRIBUTING.md
+├── LICENSE
 └── README.md
 ```
 
