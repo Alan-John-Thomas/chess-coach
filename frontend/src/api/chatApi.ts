@@ -23,8 +23,16 @@ export const chatApi = {
     },
 
     // 3. Send user question + board FEN to AI coach and get response (POST /api/chat/sessions/{sessionId}/messages)
-    sendMessage: async (sessionId: string, request: SendMessageRequest): Promise<ChatMessageDto> => {
-        const response = await client.post<ChatMessageDto>(`/chat/sessions/${sessionId}/messages`, request);
+    sendMessage: async (
+        sessionId: string,
+        request: SendMessageRequest,
+        signal?: AbortSignal
+    ): Promise<ChatMessageDto> => {
+        const response = await client.post<ChatMessageDto>(
+            `/chat/sessions/${sessionId}/messages`,
+            request,
+            { timeout: 35000, signal }
+        );
         return response.data;
     },
 
@@ -32,9 +40,12 @@ export const chatApi = {
     explainPosition: async (
         fen: string,
         question?: string,
-        depth = 18
+        depth = 18,
+        signal?: AbortSignal
     ): Promise<CoachExplanationDto> => {
         const response = await client.get<CoachExplanationDto>('/coach/explain', {
+            timeout: 35000,
+            signal,
             params: {
                 fen,
                 depth,

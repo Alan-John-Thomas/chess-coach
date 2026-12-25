@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { User } from '../types';
+import { useLlmStore } from './useLlmStore';
+import { useChatStore } from './useChatStore';
 
 // structure of the store
 export interface AuthState {
@@ -37,6 +39,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     logout: () => {
         localStorage.removeItem('chess_coach_token');
         localStorage.removeItem('chess_coach_user');
+        // Clear user's BYOK key and chat state so the next account starts clean
+        useLlmStore.getState().clearConfig();
+        useLlmStore.getState().setSettingsOpen(false);
+        useChatStore.getState().resetChat();
         set({
             user: null,
             token: null,

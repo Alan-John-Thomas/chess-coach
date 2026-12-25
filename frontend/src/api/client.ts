@@ -50,6 +50,7 @@ client.interceptors.response.use(
         if (error.response && error.response.status === 401) {
             localStorage.removeItem('chess_coach_token');
             localStorage.removeItem('chess_coach_user');
+            localStorage.removeItem('chess_coach_llm_config');
             if (window.location.pathname !== '/login') {
                 window.location.href = '/login';
             }

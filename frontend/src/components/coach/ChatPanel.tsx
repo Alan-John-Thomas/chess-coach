@@ -6,7 +6,7 @@ import { toSanMove } from '../../utils/formatters';
 import MessageBubble from './MessageBubble';
 import QuickChips from './QuickChips';
 import LlmConnectPanel from './LlmConnectPanel';
-import { IconClose, IconSend } from '../ui/Icons';
+import { IconClose, IconSend, IconStop } from '../ui/Icons';
 
 export default function ChatPanel() {
   const currentGame = useGameStore((state) => state.currentGame);
@@ -25,6 +25,7 @@ export default function ChatPanel() {
   const initSessionForGame = useChatStore((state) => state.initSessionForGame);
   const enterSandboxMode = useChatStore((state) => state.enterSandboxMode);
   const sendMessage = useChatStore((state) => state.sendMessage);
+  const cancelSending = useChatStore((state) => state.cancelSending);
   const clearError = useChatStore((state) => state.clearError);
 
   const provider = useLlmStore((s) => s.provider);
@@ -159,8 +160,15 @@ export default function ChatPanel() {
         )}
 
         {isSending && (
-          <div className="text-xs text-ivory-faint font-mono">
-            Evaluating position…
+          <div className="flex items-center justify-between gap-2 text-xs text-ivory-faint font-mono">
+            <span>Evaluating position…</span>
+            <button
+              type="button"
+              onClick={cancelSending}
+              className="text-[11px] font-sans text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
+            >
+              Cancel
+            </button>
           </div>
         )}
 
@@ -206,14 +214,25 @@ export default function ChatPanel() {
             }
             className="flex-1 resize-none bg-obsidian border border-line focus:border-line-strong focus:outline-none rounded px-3 py-2 text-[13px] text-ivory placeholder-ivory-faint disabled:opacity-50 select-text"
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || isSending || isLoadingHistory || needsKey}
-            className="h-9 w-9 flex items-center justify-center bg-mint-deep hover:bg-mint-deep-hover text-ivory rounded transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
-            title="Send (Enter)"
-          >
-            <IconSend className="w-4 h-4" />
-          </button>
+          {isSending ? (
+            <button
+              type="button"
+              onClick={cancelSending}
+              className="h-9 w-9 flex items-center justify-center bg-peach/20 hover:bg-peach/35 border border-peach/45 text-peach-soft rounded transition cursor-pointer shrink-0"
+              title="Stop request"
+            >
+              <IconStop className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim() || isLoadingHistory || needsKey}
+              className="h-9 w-9 flex items-center justify-center bg-mint-deep hover:bg-mint-deep-hover text-ivory rounded transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+              title="Send (Enter)"
+            >
+              <IconSend className="w-4 h-4" />
+            </button>
+          )}
         </form>
       </div>
     </div>
