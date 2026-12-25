@@ -43,4 +43,9 @@ export const chatApi = {
         });
         return response.data;
     },
+    // 5. Check whether the server already has a default LLM configured (GET /api/coach/status)
+    getLlmStatus: async (): Promise<{ serverConfigured: boolean }> => {
+        const response = await client.get<{ serverConfigured: boolean }>('/coach/status');
+        return response.data;
+    },
 };

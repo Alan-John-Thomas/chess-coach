@@ -16,6 +16,26 @@ client.interceptors.request.use(
         if (token && !isAuthEndpoint && config.headers) {
             config.headers.Authorization = `Bearer ${token}`;
         }
+
+        // Inject optional BYOK LLM headers on coach/chat requests
+        const isLlmEndpoint = config.url?.startsWith('/coach/') || config.url?.startsWith('/chat/');
+        if (isLlmEndpoint && config.headers) {
+            try {
+                const raw = localStorage.getItem('chess_coach_llm_config');
+                if (raw) {
+                    const parsed = JSON.parse(raw) as { provider?: string; apiKey?: string; model?: string };
+                    if (parsed.apiKey && parsed.apiKey.trim()) {
+                        config.headers['X-LLM-Provider'] = parsed.provider || 'groq';
+                        config.headers['X-LLM-Api-Key'] = parsed.apiKey.trim();
+                        if (parsed.model && parsed.model.trim()) {
+                            config.headers['X-LLM-Model'] = parsed.model.trim();
+                        }
+                    }
+                }
+            } catch {
+                // Ignore malformed localStorage value
+            }
+        }
         return config;
     },
     (error) => {
