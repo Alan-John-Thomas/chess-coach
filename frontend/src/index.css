@@ -1,26 +1,53 @@
 @import "tailwindcss";
 
+/*
+ * Warm Graphite & Antique Brass Studio — 60-30-10 Dark Mode Tokens
+ * 60%: Neutral warm charcoal canvas (#111215)
+ * 30%: Stepped tonal elevated surfaces (#17191e → #20232a → #292d36)
+ * 10%: Burnished Antique Brass (#c99a49) matching brand emblem rim & sage/cream board hero
+ */
 @theme {
-  --color-obsidian: #0b1412;
-  --color-panel: #0f1b18;
-  --color-surface: #152521;
-  --color-surface-hover: #1d332d;
-  --color-line: #243b34;
-  --color-line-strong: #37554c;
+  --color-obsidian: #111215;
+  --color-panel: #17191e;
+  --color-surface: #20232a;
+  --color-surface-hover: #292d36;
+  --color-line: #2a2e38;
+  --color-line-strong: #3b404e;
+
+  /* Typography ink (capped warm off-white, zero halation) */
+  --color-ivory: #f1eee5;
+  --color-ivory-muted: #a6abb6;
+  --color-ivory-faint: #707684;
+
+  /* Primary accent: Burnished Antique Brass (replaces generic AI blue) */
+  --color-accent: #c99a49;
+  --color-accent-hover: #d8aa58;
+  --color-accent-soft: #e6c687;
+  --color-accent-ink: #171209;
+
+  /* Secondary warm tone */
+  --color-peach: #dc825b;
+  --color-peach-soft: #eea989;
+  --color-gold: #e6b84c;
+  --color-mint: #5fa04e;
+  --color-mint-soft: #a9d69b;
+
+  /* Chess.com-inspired move classification semantic colors */
+  --color-cls-best: #5c9c49;
+  --color-cls-excellent: #26c2a3;
+  --color-cls-good: #7fa072;
+  --color-cls-inaccuracy: #e6b84c;
+  --color-cls-mistake: #e58a3c;
+  --color-cls-blunder: #d94848;
+
+  /* Chessboard hero palette (kept solid sage + warm cream) */
   --color-board-dark: #5f9182;
   --color-board-light: #eee9d5;
-  --color-ivory: #f3efe2;
-  --color-ivory-muted: #97aca4;
-  --color-ivory-faint: #667e75;
-  --color-mint: #7ccab0;
-  --color-mint-soft: #bfe6d8;
-  --color-mint-deep: #256857;
-  --color-mint-deep-hover: #2d7a66;
-  --color-peach: #e3926c;
-  --color-peach-soft: #f0b191;
-  --color-gold: #e4c254;
-  --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Distinctive Editorial Type System */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -31,8 +58,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #0b1412;
-  color: #f3efe2;
+  background-color: #111215;
+  color: #f1eee5;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -42,7 +69,12 @@ body {
   min-height: 100vh;
 }
 
-/* Subtle custom scrollbars matching dark pine chrome */
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* Crisp dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -53,37 +85,39 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #243b34;
+  background: #2f333e;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #37554c;
+  background: #424857;
 }
 
-/* Atmospheric dark-to-light pine gradient canvas (board stays crisp matte) */
-.pine-canvas {
+/* Neutral warm graphite ambient backdrop with faint brass/sage falloff */
+.studio-canvas {
   background:
-    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(74, 118, 104, 0.24) 0%, rgba(15, 29, 25, 0.1) 55%, rgba(7, 13, 11, 0) 100%),
-    linear-gradient(155deg, #162b25 0%, #0e1a17 48%, #08100e 100%);
+    radial-gradient(ellipse 62% 52% at 50% 38%, rgba(95, 145, 130, 0.075) 0%, rgba(17, 18, 21, 0) 68%),
+    radial-gradient(ellipse 46% 42% at 14% 10%, rgba(201, 154, 73, 0.06) 0%, rgba(17, 18, 21, 0) 62%),
+    radial-gradient(ellipse 40% 36% at 90% 94%, rgba(220, 130, 91, 0.045) 0%, rgba(17, 18, 21, 0) 60%),
+    #111215;
 }
 
-/* Restrained floating panel surface: subtle tonal gradient + crisp hairline rim + soft shadow */
+/* Stepped tonal elevation panel */
 .floating-panel {
-  background: linear-gradient(180deg, rgba(22, 39, 34, 0.88) 0%, rgba(13, 24, 21, 0.94) 100%);
-  border: 1px solid rgba(191, 230, 216, 0.1);
+  background: linear-gradient(180deg, rgba(28, 30, 37, 0.92) 0%, rgba(21, 23, 28, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
   box-shadow:
-    inset 0 1px 0 rgba(243, 239, 226, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 14px 34px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
 
-/* Crisp custom piece rendering with subtle grounded contact shadow */
+/* Crisp custom piece rendering with subtle grounded shadow */
 .chess-piece-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(9, 17, 15, 0.28));
+  filter: drop-shadow(0 2px 2px rgba(9, 10, 14, 0.32));
 }

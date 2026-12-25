@@ -39,7 +39,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="font-mono text-[12px] text-mint-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
+          className="font-mono text-[12px] text-accent-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
         >
           {part.slice(1, -1)}
         </code>
@@ -82,7 +82,7 @@ function renderFormattedContent(raw: string): React.ReactNode {
     if (headingMatch) {
       flushBullets(idx);
       nodes.push(
-        <div key={`h-${idx}`} className="text-[12px] font-semibold text-mint-soft pt-1">
+        <div key={`h-${idx}`} className="text-[12px] font-semibold text-accent-soft pt-1">
           {renderInline(headingMatch[1])}
         </div>
       );
@@ -146,8 +146,14 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       variationUci.slice(0, activeVariation?.uciMoves.length ?? 0).join(' ');
 
   const timeLabel = useMemo(() => {
+    if (!message.createdAt) return '';
     try {
-      return new Date(message.createdAt).toLocaleTimeString([], {
+      const raw = String(message.createdAt).trim();
+      // Spring LocalDateTime in Docker runs UTC without 'Z'; append 'Z' so browser displays local time accurately
+      const hasZone = /Z$|[+-]\d{2}:\d{2}$/.test(raw);
+      const parsed = new Date(hasZone ? raw : `${raw}Z`);
+      if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() < 2000) return '';
+      return parsed.toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -171,9 +177,14 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 border-l-2 border-mint/45 pl-3">
-      <div className="flex items-center gap-2 text-[10px] text-ivory-faint">
-        <span className="uppercase tracking-[0.1em] font-medium text-mint-soft">Coach</span>
+    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/55 pl-3">
+      <div className="flex items-center gap-2 text-[10px] text-ivory-faint flex-wrap">
+        <span className="uppercase tracking-[0.1em] font-semibold text-accent-soft">Coach</span>
+        {message.modelLabel && (
+          <span className="font-mono text-[10px] text-ivory-faint/80">
+            {message.modelLabel}
+          </span>
+        )}
         {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
       </div>
 
@@ -218,7 +229,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
             className={`shrink-0 text-[11px] font-medium px-2 py-1 rounded border transition cursor-pointer inline-flex items-center gap-1 ${
               isPlayingThisVariation
                 ? 'border-peach/45 text-peach-soft hover:bg-peach/10'
-                : 'border-mint/35 text-mint-soft hover:bg-mint/10'
+                : 'border-accent/40 text-accent-soft hover:bg-accent/12'
             }`}
           >
             {isPlayingThisVariation ? (

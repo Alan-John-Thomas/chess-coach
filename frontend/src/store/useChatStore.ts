@@ -2,6 +2,17 @@ import { create } from 'zustand';
 import axios, { isAxiosError } from 'axios';
 import { ChatMessageDto } from '../types';
 import { chatApi } from '../api/chatApi';
+import { LLM_PROVIDER_OPTIONS, useLlmStore } from './useLlmStore';
+
+function getActiveModelLabel(): string {
+  const { provider, apiKey, model } = useLlmStore.getState();
+  if (apiKey && apiKey.trim()) {
+    if (model && model.trim()) return `${provider}/${model.trim()}`;
+    const def = LLM_PROVIDER_OPTIONS.find((p) => p.id === provider)?.defaultModel;
+    return def ? `${provider}/${def}` : provider;
+  }
+  return 'server';
+}
 
 let activeAbortController: AbortController | null = null;
 let activeTempMessageId: string | null = null;
@@ -123,8 +134,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
         activeAbortController = null;
         activeTempMessageId = null;
 
+        const labeledReply: ChatMessageDto = {
+          ...assistantReply,
+          modelLabel: getActiveModelLabel(),
+        };
+
         set((state) => ({
-          messages: [...state.messages, assistantReply],
+          messages: [...state.messages, labeledReply],
           isSending: false,
         }));
       } else {
@@ -151,6 +167,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           moveContextFen: explanation.fen || currentFen,
           boardVariation: pvMoves.length > 0 ? JSON.stringify(pvMoves) : null,
           createdAt: new Date().toISOString(),
+          modelLabel: getActiveModelLabel(),
         };
 
         set((state) => ({
