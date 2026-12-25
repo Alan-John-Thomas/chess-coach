@@ -64,8 +64,6 @@ Spring Boot 3.5 API (backend container :8080/api)
         └── LLM Provider (Groq / Gemini / OpenRouter / OpenAI / Ollama)
 ```
 
-![Backend Class Diagram](docs/backend_architecture_uml.png)
-
 ---
 
 ## Tech Stack
