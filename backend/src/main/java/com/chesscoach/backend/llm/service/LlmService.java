@@ -7,8 +7,11 @@ import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.Map;
 
 @Service
@@ -124,15 +127,26 @@ public class LlmService {
             if (msg.contains("429")) {
                 throw new IllegalArgumentException("Rate limit reached for " + providerDisplay + ". Try again shortly.");
             }
+            if (msg.toLowerCase().contains("timed out") || msg.toLowerCase().contains("timeout")) {
+                throw new RuntimeException("Request to " + providerDisplay + " timed out after 30s. Please retry.");
+            }
             throw new RuntimeException("Failed to generate response from LLM engine", e);
         }
     }
 
     private ChatModel buildOverrideModel(String baseUrl, String completionsPath, String apiKey, String model) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(10));
+        requestFactory.setReadTimeout(Duration.ofSeconds(30));
+
+        RestClient.Builder restClientBuilder = RestClient.builder()
+                .requestFactory(requestFactory);
+
         OpenAiApi api = OpenAiApi.builder()
                 .baseUrl(baseUrl)
                 .completionsPath(completionsPath)
                 .apiKey(apiKey)
+                .restClientBuilder(restClientBuilder)
                 .build();
 
         OpenAiChatOptions options = OpenAiChatOptions.builder()

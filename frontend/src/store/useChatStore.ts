@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import { isAxiosError } from 'axios';
+import axios, { isAxiosError } from 'axios';
 import { ChatMessageDto } from '../types';
 import { chatApi } from '../api/chatApi';
+
+let activeAbortController: AbortController | null = null;
+let activeTempMessageId: string | null = null;
 
 export interface ChatState {
   // State
@@ -16,6 +19,7 @@ export interface ChatState {
   initSessionForGame: (gameId: string) => Promise<void>;
   enterSandboxMode: () => void;
   sendMessage: (content: string, currentFen: string) => Promise<void>;
+  cancelSending: () => void;
   clearError: () => void;
   resetChat: () => void;
 }
@@ -82,9 +86,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const trimmed = content.trim();
     if (!trimmed || get().isSending) return;
 
+    const controller = new AbortController();
+    const tempId = `temp-${Date.now()}`;
+    activeAbortController = controller;
+    activeTempMessageId = tempId;
+
     const { sessionId } = get();
     const optimisticUserMsg: ChatMessageDto = {
-      id: `temp-${Date.now()}`,
+      id: tempId,
       role: 'USER',
       content: trimmed,
       moveContextFen: currentFen,
@@ -101,10 +110,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       if (sessionId) {
         // Persistent multi-turn session tied to a saved game
-        const assistantReply = await chatApi.sendMessage(sessionId, {
-          content: trimmed,
-          moveContextFen: currentFen,
-        });
+        const assistantReply = await chatApi.sendMessage(
+          sessionId,
+          {
+            content: trimmed,
+            moveContextFen: currentFen,
+          },
+          controller.signal
+        );
+
+        if (activeAbortController !== controller) return;
+        activeAbortController = null;
+        activeTempMessageId = null;
 
         set((state) => ({
           messages: [...state.messages, assistantReply],
@@ -112,7 +129,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }));
       } else {
         // Sandbox studio mode: hit /api/coach/explain directly without a saved gameId
-        const explanation = await chatApi.explainPosition(currentFen, trimmed, 18);
+        const explanation = await chatApi.explainPosition(
+          currentFen,
+          trimmed,
+          18,
+          controller.signal
+        );
+
+        if (activeAbortController !== controller) return;
+        activeAbortController = null;
+        activeTempMessageId = null;
+
         const pvMoves = explanation.principalVariation
           ? explanation.principalVariation.trim().split(/\s+/).slice(0, 8)
           : [];
@@ -132,7 +159,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }));
       }
     } catch (err: unknown) {
-      const message = isAxiosError(err)
+      if (axios.isCancel(err) || (isAxiosError(err) && err.code === 'ERR_CANCELED')) {
+        return;
+      }
+
+      if (activeAbortController === controller) {
+        activeAbortController = null;
+        activeTempMessageId = null;
+      }
+
+      const isTimeout = isAxiosError(err) && err.code === 'ECONNABORTED';
+      const message = isTimeout
+        ? 'Request timed out after 35s. Please try again.'
+        : isAxiosError(err)
         ? err.response?.data?.message || err.message
         : 'Coach request failed';
 
@@ -143,9 +182,31 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
+  cancelSending: () => {
+    const controller = activeAbortController;
+    const tempId = activeTempMessageId;
+    activeAbortController = null;
+    activeTempMessageId = null;
+
+    if (controller) {
+      controller.abort();
+    }
+
+    set((state) => ({
+      isSending: false,
+      error: null,
+      messages: tempId ? state.messages.filter((m) => m.id !== tempId) : state.messages,
+    }));
+  },
+
   clearError: () => set({ error: null }),
 
   resetChat: () => {
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+      activeTempMessageId = null;
+    }
     set({
       sessionId: null,
       activeGameId: null,
