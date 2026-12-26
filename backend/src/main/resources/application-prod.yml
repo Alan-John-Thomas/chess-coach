@@ -48,7 +48,7 @@ app:
   llm:
     provider: ${APP_LLM_PROVIDER:openai}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   stockfish:
     # Debian/Ubuntu apt installs Stockfish at /usr/games/stockfish
     path: ${STOCKFISH_PATH:/usr/games/stockfish}
