@@ -26,7 +26,7 @@ public record ChatMessageDto(
                 msg.getContent(),
                 msg.getMoveContextFen(),
                 msg.getBoardVariation(),
-                msg.getCreatedAt()
+                msg.getCreatedAt() != null ? msg.getCreatedAt() : LocalDateTime.now()
         );
     }
 }

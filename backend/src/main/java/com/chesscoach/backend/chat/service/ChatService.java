@@ -12,6 +12,7 @@ import com.chesscoach.backend.chat.repository.ChatMessageRepository;
 import com.chesscoach.backend.chat.repository.ChatSessionRepository;
 import com.chesscoach.backend.game.entity.Game;
 import com.chesscoach.backend.game.repository.GameRepository;
+import com.chesscoach.backend.llm.dto.LlmOverride;
 import com.chesscoach.backend.llm.service.ChessPromptBuilder;
 import com.chesscoach.backend.llm.service.LlmService;
 import jakarta.transaction.Transactional;
@@ -62,6 +63,11 @@ public class ChatService {
     // Send message, get AI response with memory, and save both
     @Transactional
     public ChatMessageDto sendMessage(UUID sessionId, User user, SendMessageRequest request) {
+        return sendMessage(sessionId, user, request, null);
+    }
+
+    @Transactional
+    public ChatMessageDto sendMessage(UUID sessionId, User user, SendMessageRequest request, LlmOverride override) {
         ChatSession session = chatSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new RuntimeException("Chat session not found with ID: " + sessionId));
         // Security check: ensure user owns this session
@@ -91,7 +97,9 @@ public class ChatService {
                 request.content()
         );
         // 5. Generate response from DeepSeek / Ollama
-        String responseContent = llmService.generateResponse(prompt);
+        String responseContent = (override != null && override.hasKey())
+                ? llmService.generateResponse(prompt, override)
+                : llmService.generateResponse(prompt);
 
         // 6. Format raw Stockfish PV string into clean JSON array (capped to top 8 moves)
         String variationJson = (evaluation != null && evaluation.principalVariation() != null)

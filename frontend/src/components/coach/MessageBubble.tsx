@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChatMessageDto } from '../../types';
 import { uciLineToSan } from '../../utils/evalUtils';
 import { useGameStore } from '../../store/useGameStore';
@@ -20,6 +20,91 @@ function splitThinkingContent(raw: string): { thinking: string | null; answer: s
     thinking: thinking || null,
     answer: answer || raw.trim(),
   };
+}
+
+/**
+ * Lightweight, XSS-safe inline renderer for **bold** and `code` tokens inside coach replies.
+ */
+function renderInline(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ivory">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="font-mono text-[12px] text-accent-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+/**
+ * Renders basic markdown blocks (headings, bullet lists, paragraphs) cleanly without extra deps.
+ */
+function renderFormattedContent(raw: string): React.ReactNode {
+  const lines = raw.split(/\r?\n/);
+  const nodes: React.ReactNode[] = [];
+  let bullets: string[] = [];
+
+  const flushBullets = (keyPrefix: number) => {
+    if (bullets.length === 0) return;
+    nodes.push(
+      <ul key={`ul-${keyPrefix}`} className="list-disc pl-4 space-y-1 text-ivory/90">
+        {bullets.map((b, i) => (
+          <li key={i} className="leading-relaxed">
+            {renderInline(b)}
+          </li>
+        ))}
+      </ul>
+    );
+    bullets = [];
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushBullets(idx);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+    if (headingMatch) {
+      flushBullets(idx);
+      nodes.push(
+        <div key={`h-${idx}`} className="text-[12px] font-semibold text-accent-soft pt-1">
+          {renderInline(headingMatch[1])}
+        </div>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    if (bulletMatch) {
+      bullets.push(bulletMatch[1]);
+      return;
+    }
+
+    flushBullets(idx);
+    nodes.push(
+      <p key={`p-${idx}`} className="leading-relaxed text-ivory/95">
+        {renderInline(trimmed)}
+      </p>
+    );
+  });
+
+  flushBullets(lines.length);
+  return <div className="space-y-2">{nodes}</div>;
 }
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
@@ -61,8 +146,14 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       variationUci.slice(0, activeVariation?.uciMoves.length ?? 0).join(' ');
 
   const timeLabel = useMemo(() => {
+    if (!message.createdAt) return '';
     try {
-      return new Date(message.createdAt).toLocaleTimeString([], {
+      const raw = String(message.createdAt).trim();
+      // Spring LocalDateTime in Docker runs UTC without 'Z'; append 'Z' so browser displays local time accurately
+      const hasZone = /Z$|[+-]\d{2}:\d{2}$/.test(raw);
+      const parsed = new Date(hasZone ? raw : `${raw}Z`);
+      if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() < 2000) return '';
+      return parsed.toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -86,9 +177,14 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 border-l-2 border-mint/45 pl-3">
-      <div className="flex items-center gap-2 text-[10px] text-ivory-faint">
-        <span className="uppercase tracking-[0.1em] font-medium text-mint-soft">Coach</span>
+    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/55 pl-3">
+      <div className="flex items-center gap-2 text-[10px] text-ivory-faint flex-wrap">
+        <span className="uppercase tracking-[0.1em] font-semibold text-accent-soft">Coach</span>
+        {message.modelLabel && (
+          <span className="font-mono text-[10px] text-ivory-faint/80">
+            {message.modelLabel}
+          </span>
+        )}
         {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
       </div>
 
@@ -112,8 +208,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         </div>
       )}
 
-      <div className="text-[13px] text-ivory/95 leading-relaxed whitespace-pre-wrap select-text">
-        {answer}
+      <div className="text-[13px] select-text w-full">
+        {renderFormattedContent(answer)}
       </div>
 
       {variationSan.length > 0 && message.moveContextFen && (
@@ -133,7 +229,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
             className={`shrink-0 text-[11px] font-medium px-2 py-1 rounded border transition cursor-pointer inline-flex items-center gap-1 ${
               isPlayingThisVariation
                 ? 'border-peach/45 text-peach-soft hover:bg-peach/10'
-                : 'border-mint/35 text-mint-soft hover:bg-mint/10'
+                : 'border-accent/40 text-accent-soft hover:bg-accent/12'
             }`}
           >
             {isPlayingThisVariation ? (

@@ -3,10 +3,13 @@ import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import { useGameStore } from '../../store/useGameStore';
 import { useAnalysisStore } from '../../store/useAnalysisStore';
-import { formatPlayerName, toSanMove } from '../../utils/formatters';
+import { classifyMove } from '../../utils/evalUtils';
+import { toSanMove } from '../../utils/formatters';
 import EvalBar from '../stockfish/EvalBar';
+import EvalSparkline from '../stockfish/EvalSparkline';
 import { CUSTOM_CHESS_PIECES } from './customPieces';
 import {
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconClose,
@@ -18,7 +21,6 @@ import {
 } from '../ui/Icons';
 
 export default function ChessboardPanel() {
-  const currentGame = useGameStore((state) => state.currentGame);
   const currentFen = useGameStore((state) => state.currentFen);
   const orientation = useGameStore((state) => state.orientation);
   const moves = useGameStore((state) => state.moves);
@@ -26,10 +28,13 @@ export default function ChessboardPanel() {
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const totalMoves = moves.length;
   const activeVariation = useGameStore((state) => state.activeVariation);
+
+  const analysesByFen = useAnalysisStore((state) => state.analysesByFen);
   const currentAnalysis = useAnalysisStore((state) => state.currentAnalysis);
   const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
 
   const makeMove = useGameStore((state) => state.makeMove);
+  const goToMove = useGameStore((state) => state.goToMove);
   const nextMove = useGameStore((state) => state.nextMove);
   const prevMove = useGameStore((state) => state.prevMove);
   const firstMove = useGameStore((state) => state.firstMove);
@@ -41,19 +46,43 @@ export default function ChessboardPanel() {
 
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [isPlayingVariation, setIsPlayingVariation] = useState(false);
+  const [isGraphExpanded, setIsGraphExpanded] = useState(true);
 
   const displayedFen = activeVariation
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
     : currentFen;
 
+  const classifications = useMemo(
+    () =>
+      moves.map((rawMove, idx) =>
+        classifyMove(
+          analysesByFen[fens[idx]],
+          fens[idx],
+          analysesByFen[fens[idx + 1]],
+          fens[idx + 1],
+          rawMove
+        )
+      ),
+    [moves, fens, analysesByFen]
+  );
+
   useEffect(() => {
-    if (activeVariation && activeVariation.stepIndex === 0) {
+    if (
+      activeVariation &&
+      activeVariation.stepIndex === 0 &&
+      activeVariation.label !== 'Custom line'
+    ) {
       setIsPlayingVariation(true);
       setSelectedSquare(null);
     } else if (!activeVariation) {
       setIsPlayingVariation(false);
     }
-  }, [activeVariation?.baseFen, activeVariation?.uciMoves.join(' '), Boolean(activeVariation)]);
+  }, [
+    activeVariation?.baseFen,
+    activeVariation?.uciMoves.join(' '),
+    activeVariation?.label,
+    Boolean(activeVariation),
+  ]);
 
   useEffect(() => {
     if (!activeVariation || !isPlayingVariation) return;
@@ -107,14 +136,16 @@ export default function ChessboardPanel() {
     sourceSquare: string;
     targetSquare: string | null;
   }): boolean => {
-    if (activeVariation || !targetSquare) return false;
+    if ((activeVariation && activeVariation.label !== 'Custom line') || !targetSquare) {
+      return false;
+    }
     const success = makeMove(sourceSquare, targetSquare);
     setSelectedSquare(null);
     return success;
   };
 
   const handleSquareClick = ({ square }: { square: string }) => {
-    if (activeVariation) return;
+    if (activeVariation && activeVariation.label !== 'Custom line') return;
     if (selectedSquare) {
       const isLegal = legalMoveSquares.some((m) => m.square === square);
       if (isLegal) {
@@ -165,13 +196,13 @@ export default function ChessboardPanel() {
     if (checkSquare) {
       styles[checkSquare] = {
         background:
-          'radial-gradient(circle, rgba(224, 92, 76, 0.85) 0%, rgba(224, 92, 76, 0.32) 60%, transparent 82%)',
+          'radial-gradient(circle, rgba(217, 72, 72, 0.88) 0%, rgba(217, 72, 72, 0.32) 60%, transparent 82%)',
       };
     }
 
     if (selectedSquare) {
       styles[selectedSquare] = {
-        backgroundColor: 'rgba(124, 202, 176, 0.45)',
+        backgroundColor: 'rgba(201, 154, 73, 0.48)',
       };
     }
 
@@ -179,12 +210,12 @@ export default function ChessboardPanel() {
       styles[square] = isCapture
         ? {
             background:
-              'radial-gradient(circle, transparent 58%, rgba(23, 38, 34, 0.42) 59%, rgba(23, 38, 34, 0.42) 72%, transparent 73%)',
+              'radial-gradient(circle, transparent 58%, rgba(23, 25, 30, 0.45) 59%, rgba(23, 25, 30, 0.45) 72%, transparent 73%)',
             cursor: 'pointer',
           }
         : {
             background:
-              'radial-gradient(circle, rgba(17, 29, 25, 0.32) 20%, transparent 21%)',
+              'radial-gradient(circle, rgba(17, 19, 23, 0.34) 20%, transparent 21%)',
             cursor: 'pointer',
           };
     }
@@ -258,324 +289,331 @@ export default function ChessboardPanel() {
       {
         startSquare: best.slice(0, 2),
         endSquare: best.slice(2, 4),
-        color: 'rgba(37, 104, 87, 0.72)',
+        color: 'rgba(92, 156, 73, 0.84)',
       },
     ];
   }, [currentAnalysis]);
 
-  const topColor = orientation === 'white' ? 'b' : 'w';
-  const bottomColor = orientation === 'white' ? 'w' : 'b';
-  const activeTurn = chess.turn();
-  const topName =
-    topColor === 'b'
-      ? formatPlayerName(currentGame?.blackPlayer, 'Black')
-      : formatPlayerName(currentGame?.whitePlayer, 'White');
-  const bottomName =
-    bottomColor === 'w'
-      ? formatPlayerName(currentGame?.whitePlayer, 'White')
-      : formatPlayerName(currentGame?.blackPlayer, 'Black');
-  const topSub = currentGame ? (topColor === 'b' ? 'Black' : 'White') : activeTurn === topColor ? 'To move' : 'Waiting';
-  const bottomSub = currentGame ? (bottomColor === 'w' ? 'White' : 'Black') : activeTurn === bottomColor ? 'To move' : 'Waiting';
+  const ranks =
+    orientation === 'white'
+      ? ['8', '7', '6', '5', '4', '3', '2', '1']
+      : ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const files =
+    orientation === 'white'
+      ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+      : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 
-  const ranks = orientation === 'white' ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8'];
-  const files = orientation === 'white' ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+  const activeMoveLabel =
+    currentMoveIndex === -1
+      ? 'Start'
+      : `${Math.floor(currentMoveIndex / 2) + 1}${
+          currentMoveIndex % 2 === 0 ? '.' : '...'
+        } ${toSanMove(fens[currentMoveIndex], moves[currentMoveIndex])}`;
 
-  const latestMoveParts = (color: 'w' | 'b') => {
-    for (let i = currentMoveIndex; i >= 0; i--) {
-      const moveColor = i % 2 === 0 ? 'w' : 'b';
-      if (moveColor === color) {
-        const moveNo = Math.floor(i / 2) + 1;
-        return {
-          prefix: `${moveNo}${color === 'w' ? '.' : '...'}`,
-          san: toSanMove(fens[i], moves[i]),
-        };
-      }
-    }
-    return null;
-  };
-
-  const topLastMove = latestMoveParts(topColor);
-  const bottomLastMove = latestMoveParts(bottomColor);
+  // Dynamic size cap keeps the board + EvalBar + pullable bottom drawer 100% inside any laptop viewport
+  const boardMaxClass = isGraphExpanded
+    ? activeVariation
+      ? 'max-w-[min(680px,calc(100vh-260px))]'
+      : 'max-w-[min(680px,calc(100vh-215px))]'
+    : activeVariation
+    ? 'max-w-[min(700px,calc(100vh-205px))]'
+    : 'max-w-[min(700px,calc(100vh-160px))]';
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 w-full max-w-[min(560px,calc(100vh-220px))] mx-auto select-none">
-      {/* Variation Preview Strip */}
-      {activeVariation && (
-        <div className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg floating-panel border-mint/35 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-mint shrink-0" />
-            <span className="font-medium text-mint-soft truncate">
-              {activeVariation.label}
-            </span>
-            <span className="font-mono text-ivory-muted shrink-0 tabular-nums">
-              {activeVariation.stepIndex === 0
-                ? 'Start'
-                : `${activeVariation.stepIndex}/${activeVariation.sanMoves.length} ${
-                    activeVariation.sanMoves[activeVariation.stepIndex - 1]
-                  }`}
-            </span>
+    <div className="flex flex-col items-center justify-between gap-2 w-full h-full min-h-0 select-none">
+      {/* Top Centered Board Area (no player strips stealing vertical height) */}
+      <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2">
+        {activeVariation && (
+          <div className={`w-full ${boardMaxClass} pl-[56px]`}>
+            <div className="w-full flex items-center justify-between gap-2 px-3 py-1 rounded-lg floating-panel border-accent/40 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                <span className="font-medium text-accent-soft truncate">
+                  {activeVariation.label}
+                </span>
+                <span className="font-mono text-ivory-muted shrink-0 tabular-nums">
+                  {activeVariation.stepIndex === 0
+                    ? 'Start'
+                    : `${activeVariation.stepIndex}/${activeVariation.sanMoves.length} ${
+                        activeVariation.sanMoves[activeVariation.stepIndex - 1]
+                      }`}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlayingVariation(false);
+                    prevVariationStep();
+                  }}
+                  disabled={activeVariation.stepIndex <= 0}
+                  className="p-1 rounded hover:bg-surface-hover text-ivory disabled:opacity-30 cursor-pointer"
+                  title="Previous move"
+                >
+                  <IconChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPlayingVariation((p) => !p)}
+                  className="px-2 py-0.5 rounded bg-accent hover:bg-accent-hover text-accent-ink text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
+                >
+                  {isPlayingVariation ? (
+                    <IconPause className="w-3 h-3" />
+                  ) : (
+                    <IconPlay className="w-3 h-3" />
+                  )}
+                  <span>{isPlayingVariation ? 'Pause' : 'Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlayingVariation(false);
+                    nextVariationStep();
+                  }}
+                  disabled={activeVariation.stepIndex >= activeVariation.fens.length - 1}
+                  className="p-1 rounded hover:bg-surface-hover text-ivory disabled:opacity-30 cursor-pointer"
+                  title="Next move"
+                >
+                  <IconChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={stopVariation}
+                  className="ml-1 px-2 py-0.5 rounded border border-line-strong hover:border-peach/50 text-ivory-muted hover:text-peach-soft text-[11px] cursor-pointer inline-flex items-center gap-1"
+                  title="Exit variation (Esc)"
+                >
+                  <IconClose className="w-3 h-3" />
+                  <span>Exit</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Eval Bar aligned strictly to the 1:1 square board */}
+        <div className={`w-full ${boardMaxClass} flex items-stretch gap-2.5`}>
+          <div className="mb-5 flex self-stretch">
+            <EvalBar
+              evaluation={currentAnalysis}
+              fen={displayedFen}
+              orientation={orientation}
+              isLoading={isAnalyzing}
+            />
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlayingVariation(false);
-                prevVariationStep();
-              }}
-              disabled={activeVariation.stepIndex <= 0}
-              className="p-1 rounded hover:bg-surface-hover text-ivory disabled:opacity-30 cursor-pointer"
-              title="Previous move"
-            >
-              <IconChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsPlayingVariation((p) => !p)}
-              className="px-2 py-1 rounded bg-mint-deep hover:bg-mint-deep-hover text-ivory text-[11px] font-medium cursor-pointer inline-flex items-center gap-1"
-            >
-              {isPlayingVariation ? <IconPause className="w-3 h-3" /> : <IconPlay className="w-3 h-3" />}
-              <span>{isPlayingVariation ? 'Pause' : 'Play'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlayingVariation(false);
-                nextVariationStep();
-              }}
-              disabled={activeVariation.stepIndex >= activeVariation.fens.length - 1}
-              className="p-1 rounded hover:bg-surface-hover text-ivory disabled:opacity-30 cursor-pointer"
-              title="Next move"
-            >
-              <IconChevronRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={stopVariation}
-              className="ml-1 px-2 py-1 rounded border border-line-strong hover:border-peach/50 text-ivory-muted hover:text-peach-soft text-[11px] cursor-pointer inline-flex items-center gap-1"
-              title="Exit variation (Esc)"
-            >
-              <IconClose className="w-3 h-3" />
-              <span>Exit</span>
-            </button>
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="flex items-stretch">
+              <div className="w-5 shrink-0 grid grid-rows-8 select-none">
+                {ranks.map((r) => (
+                  <div
+                    key={r}
+                    className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-muted/75"
+                  >
+                    {r}
+                  </div>
+                ))}
+              </div>
+              <div className="flex-1 aspect-square min-w-0 rounded-[4px] overflow-hidden border border-ivory/25 shadow-[0_22px_52px_rgba(0,0,0,0.55)]">
+                <Chessboard
+                  options={{
+                    position: displayedFen,
+                    boardOrientation: orientation,
+                    pieces: CUSTOM_CHESS_PIECES,
+                    showNotation: false,
+                    darkSquareStyle: { backgroundColor: '#5f9182' },
+                    lightSquareStyle: { backgroundColor: '#eee9d5' },
+                    boardStyle: {
+                      borderRadius: '0px',
+                      width: '100%',
+                      height: '100%',
+                    },
+                    squareStyles: customSquareStyles,
+                    arrows: engineArrows,
+                    arrowOptions: {
+                      color: 'rgba(92, 156, 73, 0.88)',
+                      secondaryColor: 'rgba(229, 138, 60, 0.85)',
+                      tertiaryColor: 'rgba(230, 184, 76, 0.85)',
+                      arrowLengthReducerDenominator: 8,
+                      sameTargetArrowLengthReducerDenominator: 4,
+                      arrowWidthDenominator: 5.2,
+                      activeArrowWidthMultiplier: 1,
+                      opacity: 0.78,
+                      activeOpacity: 0.9,
+                      arrowStartOffset: 0,
+                    },
+                    allowDragging: !activeVariation || activeVariation.label === 'Custom line',
+                    animationDurationInMs: 220,
+                    onPieceDrop: handlePieceDrop,
+                    onSquareClick: handleSquareClick,
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex h-5">
+              <div className="w-5 shrink-0" />
+              <div className="flex-1 grid grid-cols-8 select-none">
+                {files.map((f) => (
+                  <div
+                    key={f}
+                    className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-muted/75"
+                  >
+                    {f}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Top Player Bar (aligned cleanly to board edge) */}
-      <div className="w-full pl-[54px]">
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-lg floating-panel">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={`w-7 h-7 rounded-[4px] flex items-center justify-center overflow-hidden shrink-0 ${
-                topColor === 'b' ? 'bg-peach' : 'bg-mint-soft'
+      {/* Pullable / Collapsible Advantage Graph + Controls Drawer (default expanded) */}
+      <div className="w-full max-w-[680px] pl-[56px] shrink-0">
+        <div className="floating-panel rounded-lg overflow-hidden">
+          {/* Pullable Handle Strip (click to expand / collapse) */}
+          <button
+            type="button"
+            onClick={() => setIsGraphExpanded((v) => !v)}
+            className="w-full h-5 flex items-center justify-center gap-1.5 hover:bg-white/[0.03] transition cursor-pointer border-b border-line/60 group"
+            title={isGraphExpanded ? 'Collapse advantage graph' : 'Expand advantage graph'}
+          >
+            <span className="w-8 h-[3px] rounded-full bg-line-strong group-hover:bg-accent/75 transition" />
+            <IconChevronDown
+              className={`w-3 h-3 text-ivory-faint group-hover:text-ivory-muted transition-transform ${
+                isGraphExpanded ? '' : 'rotate-180'
               }`}
-            >
-              <img
-                src={topColor === 'b' ? '/pieces/bN.png' : '/pieces/wN.png'}
-                alt={topColor === 'b' ? 'Black' : 'White'}
-                className="w-6 h-6 object-contain"
+            />
+          </button>
+
+          {isGraphExpanded ? (
+            <div className="px-2.5 py-2 flex items-center gap-2.5">
+              {/* Left Nav Pair + Active Move */}
+              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={firstMove}
+                    disabled={isAtStart}
+                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="Start (Up Arrow)"
+                  >
+                    <IconSkipStart className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={prevMove}
+                    disabled={isAtStart}
+                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="Previous (Left Arrow)"
+                  >
+                    <IconChevronLeft className="w-4 h-4" />
+                  </button>
+                </div>
+                <span className="h-7 flex items-center justify-center rounded border border-line/60 bg-obsidian/35 text-[10px] font-mono text-ivory-muted truncate px-1 tabular-nums">
+                  {activeMoveLabel}
+                </span>
+              </div>
+
+              {/* Center Wide Advantage Graph */}
+              <EvalSparkline
+                fens={fens}
+                moves={moves}
+                analysesByFen={analysesByFen}
+                classifications={classifications}
+                currentMoveIndex={currentMoveIndex}
+                onJumpToMove={(idx) => goToMove(idx)}
               />
+
+              {/* Right Nav Pair + Flip */}
+              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={nextMove}
+                    disabled={isAtEnd}
+                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="Next (Right Arrow)"
+                  >
+                    <IconChevronRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={lastMove}
+                    disabled={isAtEnd}
+                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="End (Down Arrow)"
+                  >
+                    <IconSkipEnd className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={flipBoard}
+                  className="h-7 px-2 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-[11px] text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center justify-center gap-1"
+                  title="Flip board (F)"
+                >
+                  <IconFlipBoard className="w-3 h-3" />
+                  <span>Flip</span>
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[13px] font-semibold text-ivory truncate">
-                {topName}
-              </span>
-              {activeTurn === topColor && (
-                <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" title="To move" />
-              )}
-              <span
-                className={`text-[10px] font-medium uppercase tracking-[0.1em] shrink-0 ${
-                  topColor === 'b' ? 'text-peach' : 'text-mint'
-                }`}
+          ) : (
+            /* Collapsed Single-Row Compact Transport */
+            <div className="px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={firstMove}
+                  disabled={isAtStart}
+                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
+                  title="Start (Up Arrow)"
+                >
+                  <IconSkipStart className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={prevMove}
+                  disabled={isAtStart}
+                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
+                  title="Previous (Left Arrow)"
+                >
+                  <IconChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-mono text-ivory-muted min-w-[78px] text-center tabular-nums">
+                  {activeMoveLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={nextMove}
+                  disabled={isAtEnd}
+                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
+                  title="Next (Right Arrow)"
+                >
+                  <IconChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={lastMove}
+                  disabled={isAtEnd}
+                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
+                  title="End (Down Arrow)"
+                >
+                  <IconSkipEnd className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={flipBoard}
+                className="h-7 px-2.5 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-[11px] text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
+                title="Flip board (F)"
               >
-                {topSub}
-              </span>
-            </div>
-          </div>
-          {topLastMove && (
-            <div className="font-mono text-xs shrink-0 tabular-nums">
-              <span className="text-ivory-faint mr-1">{topLastMove.prefix}</span>
-              <span className="text-ivory font-semibold">{topLastMove.san}</span>
+                <IconFlipBoard className="w-3 h-3" />
+                <span>Flip</span>
+              </button>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Eval Bar aligned strictly to the 1:1 square board row */}
-      <div className="w-full flex items-stretch gap-2.5">
-        <div className="pb-5 flex">
-          <EvalBar
-            evaluation={currentAnalysis}
-            fen={displayedFen}
-            orientation={orientation}
-            isLoading={isAnalyzing}
-          />
-        </div>
-
-        <div className="flex-1 min-w-0 flex flex-col">
-          <div className="flex items-stretch">
-            <div className="w-5 shrink-0 grid grid-rows-8 select-none">
-              {ranks.map((r) => (
-                <div
-                  key={r}
-                  className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-faint"
-                >
-                  {r}
-                </div>
-              ))}
-            </div>
-            <div className="flex-1 aspect-square min-w-0 rounded-[4px] overflow-hidden border border-ivory/25 shadow-[0_20px_48px_rgba(0,0,0,0.52)]">
-              <Chessboard
-                options={{
-                  position: displayedFen,
-                  boardOrientation: orientation,
-                  pieces: CUSTOM_CHESS_PIECES,
-                  showNotation: false,
-                  darkSquareStyle: { backgroundColor: '#5f9182' },
-                  lightSquareStyle: { backgroundColor: '#eee9d5' },
-                  boardStyle: {
-                    borderRadius: '0px',
-                    width: '100%',
-                    height: '100%',
-                  },
-                  squareStyles: customSquareStyles,
-                  arrows: engineArrows,
-                  arrowOptions: {
-                    color: 'rgba(37, 104, 87, 0.85)',
-                    secondaryColor: 'rgba(227, 146, 108, 0.85)',
-                    tertiaryColor: 'rgba(228, 194, 84, 0.85)',
-                    arrowLengthReducerDenominator: 8,
-                    sameTargetArrowLengthReducerDenominator: 4,
-                    arrowWidthDenominator: 5.2,
-                    activeArrowWidthMultiplier: 1,
-                    opacity: 0.78,
-                    activeOpacity: 0.9,
-                    arrowStartOffset: 0,
-                  },
-                  allowDragging: !activeVariation,
-                  animationDurationInMs: 220,
-                  onPieceDrop: handlePieceDrop,
-                  onSquareClick: handleSquareClick,
-                }}
-              />
-            </div>
-          </div>
-          <div className="flex h-5">
-            <div className="w-5 shrink-0" />
-            <div className="flex-1 grid grid-cols-8 select-none">
-              {files.map((f) => (
-                <div
-                  key={f}
-                  className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-faint"
-                >
-                  {f}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Player Bar (aligned cleanly to board edge) */}
-      <div className="w-full pl-[54px]">
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-lg floating-panel">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={`w-7 h-7 rounded-[4px] flex items-center justify-center overflow-hidden shrink-0 ${
-                bottomColor === 'w' ? 'bg-mint-soft' : 'bg-peach'
-              }`}
-            >
-              <img
-                src={bottomColor === 'w' ? '/pieces/wN.png' : '/pieces/bN.png'}
-                alt={bottomColor === 'w' ? 'White' : 'Black'}
-                className="w-6 h-6 object-contain"
-              />
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[13px] font-semibold text-ivory truncate">
-                {bottomName}
-              </span>
-              {activeTurn === bottomColor && (
-                <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" title="To move" />
-              )}
-              <span
-                className={`text-[10px] font-medium uppercase tracking-[0.1em] shrink-0 ${
-                  bottomColor === 'w' ? 'text-mint' : 'text-peach'
-                }`}
-              >
-                {bottomSub}
-              </span>
-            </div>
-          </div>
-          {bottomLastMove && (
-            <div className="font-mono text-xs shrink-0 tabular-nums">
-              <span className="text-ivory-faint mr-1">{bottomLastMove.prefix}</span>
-              <span className="text-ivory font-semibold">{bottomLastMove.san}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Minimal Floating Transport Bar (aligned cleanly to board edge) */}
-      <div className="flex items-center justify-between w-full pl-[54px]">
-        <div className="flex items-center gap-1 floating-panel rounded-md p-1">
-          <button
-            type="button"
-            onClick={firstMove}
-            disabled={isAtStart}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title="Start (Up Arrow)"
-          >
-            <IconSkipStart className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={prevMove}
-            disabled={isAtStart}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title="Previous (Left Arrow)"
-          >
-            <IconChevronLeft className="w-4 h-4" />
-          </button>
-
-          <span className="text-xs font-mono text-ivory-muted min-w-[84px] text-center tabular-nums">
-            {currentMoveIndex === -1
-              ? 'Start'
-              : `${Math.floor(currentMoveIndex / 2) + 1}${
-                  currentMoveIndex % 2 === 0 ? '.' : '...'
-                } ${toSanMove(fens[currentMoveIndex], moves[currentMoveIndex])}`}
-          </span>
-
-          <button
-            type="button"
-            onClick={nextMove}
-            disabled={isAtEnd}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title="Next (Right Arrow)"
-          >
-            <IconChevronRight className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={lastMove}
-            disabled={isAtEnd}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-            title="End (Down Arrow)"
-          >
-            <IconSkipEnd className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={flipBoard}
-          className="h-9 px-3 rounded-md floating-panel hover:border-line-strong text-xs text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1.5"
-          title="Flip board (F)"
-        >
-          <IconFlipBoard className="w-3.5 h-3.5" />
-          <span>Flip</span>
-        </button>
       </div>
     </div>
   );

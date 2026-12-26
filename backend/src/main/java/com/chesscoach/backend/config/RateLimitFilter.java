@@ -31,7 +31,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // set limit acc to paths
         if(path.equals("/analysis")){
             maxRequests = 20;
-        } else if (path.startsWith("/chat") || path.startsWith("/coach")) {
+        } else if (path.startsWith("/chat") || (path.startsWith("/coach") && !path.equals("/coach/status"))) {
             maxRequests = 10;
         }else{
             filterChain.doFilter(request,response);
