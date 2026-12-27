@@ -9,8 +9,8 @@
 
 Chess Coach is a full-stack chess analysis and coaching application that pairs **Stockfish** UCI evaluations with **LLM** explanations grounded in actual engine lines. Import PGN games, review moves with classifications and an interactive advantage graph, test candidate lines without overwriting game history, and ask position-aware coaching questions using either a server-configured AI provider or your own API key.
 
-**Status:** `v1.0.0` (Phase 1 complete — self-hostable via Docker Compose and ready for free-tier cloud deployment).  
-See [Roadmap](#roadmap) for planned Phase 2 work and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+**Status:** `v1.0.0` — **Live Demo:** [`https://chess-coach-lac.vercel.app`](https://chess-coach-lac.vercel.app)  
+*(Free-tier note: the backend runs on SnapDeploy's free container tier, which sleeps after 15 minutes of inactivity and may need to be woken up manually before API requests respond. See [Roadmap](#roadmap) for planned Phase 2 work and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.)*
 
 ---
 
@@ -60,7 +60,7 @@ Spring Boot 3.5 API (backend container :8080/api)
    ├── AnalysisService (PostgreSQL FEN JSONB position_cache)
    └── LlmService (Spring AI 1.1: server provider OR allowlisted BYOK OpenAI-compatible client)
         │
-        ├── PostgreSQL 15 + Flyway (V1–V4 migrations)
+        ├── PostgreSQL 15 + Flyway (V1–V5 migrations)
         └── LLM Provider (Groq / Gemini / OpenRouter / OpenAI / Ollama)
 ```
 
@@ -71,7 +71,7 @@ Spring Boot 3.5 API (backend container :8080/api)
 | Layer | Technology |
 |---|---|
 | **Backend** | Java 21, Spring Boot `3.5.15`, Spring Security, Spring Data JPA, Spring AI `1.1.8` |
-| **Database** | PostgreSQL 15, Flyway (`V1`–`V4`) |
+| **Database** | PostgreSQL 15, Flyway (`V1`–`V5`) |
 | **Chess Engine** | Stockfish (UCI via `ProcessBuilder`), `com.github.bhlangonijr:chesslib:1.3.3` |
 | **Auth** | `jjwt 0.11.5` (`HS256`), BCrypt |
 | **Frontend** | React `19.2`, TypeScript, Vite `8.0`, Tailwind CSS `4.3`, Zustand `5`, Axios, `react-chessboard 5.10`, `chess.js 1.4` |
@@ -134,7 +134,7 @@ This repository includes ready-to-use configs for zero-cost hosting:
 - **Frontend**: [`frontend/vercel.json`](frontend/vercel.json) configures Vite + React Router SPA rewrites for Vercel.
 
 ### 1. Provision PostgreSQL (Neon / Supabase)
-Create a database and note its **JDBC URL** (`jdbc:postgresql://<host>/<db>?sslmode=require`), username, and password. Flyway runs `V1`–`V4` automatically on startup.
+Create a database and note its **JDBC URL** (`jdbc:postgresql://<host>/<db>?sslmode=require`), username, and password. Flyway runs `V1`–`V5` automatically on startup.
 
 ### 2. Deploy Backend (Render Blueprint)
 1. In Render, choose **New → Blueprint** and select this repository (uses [`render.yaml`](render.yaml)).
@@ -201,7 +201,7 @@ OPENAI_API_KEY=sk-your_key_here
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-*(Note: Google Gemini's OpenAI-compatible endpoint expects `/chat/completions` without a duplicate `/v1` segment. Spring AI's built-in `OpenAiChatModel` defaults to `/v1/chat/completions`, so Gemini works out of the box via the UI's BYOK flow above.)*
+*(Note: Google Gemini's OpenAI-compatible endpoint expects `/chat/completions` without a duplicate `/v1` segment. To use Gemini as the server-side key, also set `SPRING_AI_OPENAI_CHAT_COMPLETIONS_PATH=/chat/completions` in the environment — Spring Boot relaxed binding maps it directly to `spring.ai.openai.chat.completions-path`. In browser BYOK mode, `LlmService.java` handles this automatically.)*
 
 ### Option C — Local Ollama (No API Key Required)
 1. Install [Ollama](https://ollama.com/) on the host machine and pull a model:
@@ -331,7 +331,7 @@ chess-coach/
 │   │   ├── llm/                   # LlmService (allowlisted BYOK + server selector), ChessPromptBuilder, CoachController
 │   │   └── config/                # SecurityConfig, JwtAuthenticationFilter, RateLimitFilter
 │   ├── src/main/resources/
-│   │   ├── db/migration/          # Flyway SQL migrations (V1–V4)
+│   │   ├── db/migration/          # Flyway SQL migrations (V1–V5)
 │   │   ├── application.yml
 │   │   ├── application-dev.yml
 │   │   └── application-prod.yml
