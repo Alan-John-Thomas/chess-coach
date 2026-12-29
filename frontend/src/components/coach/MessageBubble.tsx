@@ -7,6 +7,7 @@ import { IconChevronDown, IconPlay, IconStop } from '../ui/Icons';
 
 interface MessageBubbleProps {
   message: ChatMessageDto;
+  onRetry?: () => void;
 }
 
 function splitThinkingContent(raw: string): { thinking: string | null; answer: string } {
@@ -108,7 +109,7 @@ function renderFormattedContent(raw: string): React.ReactNode {
   return <div className="space-y-2">{nodes}</div>;
 }
 
-export default function MessageBubble({ message }: MessageBubbleProps) {
+export default function MessageBubble({ message, onRetry }: MessageBubbleProps) {
   const [showThinking, setShowThinking] = useState(false);
   const isUser = message.role === 'USER';
 
@@ -196,7 +197,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   if (isUser) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <div className="flex items-center gap-1.5 text-[10px] text-ivory-faint flex-wrap justify-end">
+        <div className="flex items-center gap-1.5 text-[11px] text-ivory-faint flex-wrap justify-end">
           <span>You</span>
           {plyContext &&
             (plyContext.moveIndex !== null ? (
@@ -213,19 +214,39 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                 {plyContext.label}
               </span>
             ))}
-          {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
+          {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
         </div>
-        <div className="max-w-[90%] px-3 py-2 rounded bg-surface border border-line text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text">
+        <div
+          className={`max-w-[90%] px-3 py-2 rounded border text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text ${
+            message.failedError
+              ? 'bg-peach/8 border-peach/45'
+              : 'bg-surface border-line'
+          }`}
+        >
           {answer}
         </div>
+        {message.failedError && (
+          <div className="max-w-[90%] flex items-center justify-end gap-2 text-[11px] text-peach-soft">
+            <span>{message.failedError}</span>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/55 pl-3">
-      <div className="flex items-center gap-1.5 text-[10px] text-ivory-faint flex-wrap">
-        <span className="uppercase tracking-[0.1em] font-semibold text-accent-soft">Coach</span>
+      <div className="flex items-center gap-1.5 text-[11px] text-ivory-faint flex-wrap">
+        <span className="font-semibold text-accent-soft">Coach</span>
         {plyContext &&
           (plyContext.moveIndex !== null ? (
             <button
@@ -241,12 +262,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
               {plyContext.label}
             </span>
           ))}
-        {message.modelLabel && (
-          <span className="font-mono text-[10px] text-ivory-faint/80">
-            {message.modelLabel}
-          </span>
-        )}
-        {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
+        {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
       </div>
 
       {thinking && (

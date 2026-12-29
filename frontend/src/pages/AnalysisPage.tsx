@@ -7,9 +7,10 @@ import ChatPanel from '../components/coach/ChatPanel';
 import { useAuthStore } from '../store/useAuthStore';
 import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
+import { useLlmStore } from '../store/useLlmStore';
 import { gameApi } from '../api/gameApi';
 import { formatPlayerName, formatResultLabel } from '../utils/formatters';
-import { IconArrowLeft } from '../components/ui/Icons';
+import { IconArrowLeft, IconSettings } from '../components/ui/Icons';
 
 export default function AnalysisPage() {
   const { gameId } = useParams<{ gameId?: string }>();
@@ -26,6 +27,16 @@ export default function AnalysisPage() {
   const clearAnalysis = useAnalysisStore((state) => state.clearAnalysis);
   const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
   const analysisError = useAnalysisStore((state) => state.error);
+
+  const apiKey = useLlmStore((state) => state.apiKey);
+  const serverConfigured = useLlmStore((state) => state.serverConfigured);
+  const isSettingsOpen = useLlmStore((state) => state.isSettingsOpen);
+  const toggleSettings = useLlmStore((state) => state.toggleSettings);
+
+  const needsKey = serverConfigured === false && !(apiKey && apiKey.trim());
+  const backendOffline = Boolean(
+    analysisError && /network error|unable to reach|timeout|failed to fetch|econn/i.test(analysisError)
+  );
 
   const [isLoadingGame, setIsLoadingGame] = useState(false);
   const [gameLoadError, setGameLoadError] = useState<string | null>(null);
@@ -86,54 +97,77 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen lg:h-screen w-full lg:w-screen studio-canvas text-ivory lg:overflow-hidden select-none p-2 sm:p-3 gap-2.5 sm:gap-3">
-      {/* Floating Header Bar */}
-      <header className="h-11 sm:h-12 floating-panel rounded-lg px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div className="flex flex-col min-h-screen lg:h-screen w-full lg:w-screen studio-canvas text-ivory lg:overflow-hidden select-none">
+      {/* Docked Full-Width Top Bar: Nav left, Account & Settings right */}
+      <header className="h-11 bg-panel border-b border-line px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0 text-xs">
           <button
             type="button"
             onClick={() => navigate('/games')}
-            className="flex items-center gap-2 text-ivory hover:text-accent-soft transition cursor-pointer shrink-0"
-          >
-            <img
-              src="/images/brand-emblem.png"
-              alt="Chess Coach"
-              className="w-6 h-6 object-contain"
-            />
-            <span className="font-display font-semibold text-[15px] sm:text-[16px] tracking-tight">Chess Coach</span>
-          </button>
-
-          <span className="hidden sm:inline-block w-[1px] h-4 bg-line shrink-0" />
-
-          {currentGame ? (
-            <div className="hidden sm:flex items-center gap-2 min-w-0 text-xs">
-              <span className="text-ivory truncate">
-                {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
-                <span className="text-ivory-faint mx-0.5">vs</span>{' '}
-                {formatPlayerName(currentGame.blackPlayer, 'Black')}
-              </span>
-              <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/50 shrink-0 tabular-nums">
-                {formatResultLabel(currentGame.result)}
-              </span>
-            </div>
-          ) : (
-            <span className="hidden sm:inline text-xs text-ivory-faint">
-              {isLoadingGame ? 'Loading game…' : 'Analysis board'}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3 sm:gap-4 text-xs shrink-0">
-          <button
-            type="button"
-            onClick={() => navigate('/games')}
-            className="text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
+            className="flex items-center gap-1.5 text-ivory-muted hover:text-ivory transition cursor-pointer shrink-0 font-medium"
           >
             <IconArrowLeft className="w-3.5 h-3.5" />
             <span>Library</span>
           </button>
+
+          <span className="text-line-strong shrink-0">/</span>
+
+          <button
+            type="button"
+            onClick={() => navigate('/games')}
+            className="flex items-center gap-1.5 text-ivory hover:text-accent-soft transition cursor-pointer shrink-0"
+          >
+            <img
+              src="/images/brand-emblem.png"
+              alt="Chess Coach"
+              className="w-5 h-5 object-contain"
+            />
+            <span className="font-semibold text-[13px] tracking-tight">Chess Coach</span>
+          </button>
+
+          {currentGame ? (
+            <>
+              <span className="hidden sm:inline text-line-strong shrink-0">/</span>
+              <div className="hidden sm:flex items-center gap-2 min-w-0">
+                <span className="text-ivory-muted truncate">
+                  {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
+                  <span className="text-ivory-faint">vs</span>{' '}
+                  {formatPlayerName(currentGame.blackPlayer, 'Black')}
+                </span>
+                <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded bg-obsidian/50 shrink-0 tabular-nums">
+                  {formatResultLabel(currentGame.result)}
+                </span>
+              </div>
+            </>
+          ) : (
+            isLoadingGame && (
+              <span className="hidden sm:inline text-ivory-faint">Loading game…</span>
+            )
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileTab('coach');
+              toggleSettings();
+            }}
+            className={`relative h-7 px-2 rounded flex items-center gap-1.5 transition cursor-pointer ${
+              isSettingsOpen
+                ? 'bg-surface text-ivory border border-line-strong'
+                : 'text-ivory-muted hover:text-ivory hover:bg-surface/70'
+            }`}
+            title="AI provider & API key settings"
+          >
+            <IconSettings className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">AI settings</span>
+            {needsKey && (
+              <span className="w-1.5 h-1.5 rounded-full bg-peach shrink-0" />
+            )}
+          </button>
           <span className="w-[1px] h-3.5 bg-line" />
-          <span className="text-ivory-faint hidden sm:inline font-mono">{user?.email || ''}</span>
+          <span className="text-ivory-faint hidden md:inline">{user?.email || ''}</span>
           <button
             type="button"
             onClick={handleLogout}
@@ -146,44 +180,56 @@ export default function AnalysisPage() {
 
       {/* Compact Mobile Match Strip */}
       {currentGame && (
-        <div className="sm:hidden floating-panel rounded-lg px-3 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
+        <div className="sm:hidden bg-panel border-b border-line px-3 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
           <span className="text-ivory truncate min-w-0">
             {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
             <span className="text-ivory-faint mx-0.5">vs</span>{' '}
             {formatPlayerName(currentGame.blackPlayer, 'Black')}
           </span>
-          <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/50 shrink-0 tabular-nums">
+          <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded bg-obsidian/50 shrink-0 tabular-nums">
             {formatResultLabel(currentGame.result)}
           </span>
         </div>
       )}
 
-      {/* Error Strip */}
-      {gameLoadError && (
-        <div className="px-4 py-2 rounded-lg border border-[#d94848]/40 bg-[#d94848]/10 text-xs text-[#f28b8b] flex items-center justify-between shrink-0">
-          <span>Unable to load game: {gameLoadError}</span>
-          <button
-            type="button"
-            onClick={() => navigate('/games')}
-            className="underline underline-offset-2 hover:text-ivory cursor-pointer"
-          >
-            Back to library
-          </button>
+      {/* Unified Error / Offline Strip (single banner instead of competing sidebar errors) */}
+      {(gameLoadError || backendOffline) && (
+        <div className="px-4 py-1.5 border-b border-peach/35 bg-peach/10 text-xs text-peach-soft flex items-center justify-between gap-3 shrink-0">
+          <span className="truncate">
+            {gameLoadError
+              ? `Unable to load game: ${gameLoadError}`
+              : 'Analysis server is unreachable. Check your connection or try again.'}
+          </span>
+          {gameLoadError ? (
+            <button
+              type="button"
+              onClick={() => navigate('/games')}
+              className="underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
+            >
+              Back to library
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void analyzePosition(displayedFen)}
+              className="underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0 font-medium"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 
-      {/* Subtle Floating 3-Column Workbench (Stacked + Tabbed on < lg) */}
-      <main className="flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-2.5 sm:gap-3 lg:overflow-hidden min-h-0">
-        {/* Left: Floating Engine, Graph & Chess.com-style Annotated Moves */}
+      {/* Edge-to-Edge Docked 3-Column Workbench (Stacked + Tabbed on < lg) */}
+      <main className="flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_340px] xl:grid-cols-[296px_minmax(0,1fr)_368px] lg:overflow-hidden min-h-0">
+        {/* Left: Docked Engine & Moves */}
         <aside
           className={`order-3 lg:order-1 ${
             mobileTab === 'engine' ? 'flex' : 'hidden'
-          } lg:flex floating-panel rounded-lg flex-col overflow-hidden h-[58vh] min-h-[380px] lg:h-auto lg:min-h-0`}
+          } lg:flex bg-panel border-t lg:border-t-0 lg:border-r border-line flex-col overflow-hidden h-[58vh] min-h-[380px] lg:h-auto lg:min-h-0`}
         >
-          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
-              Engine
-            </span>
+          <div className="px-4 h-9 border-b border-line flex items-center justify-between shrink-0">
+            <span className="text-xs font-semibold text-ivory-muted">Engine</span>
             <span
               className={`w-2 h-2 rounded-full ${
                 analysisError
@@ -201,20 +247,20 @@ export default function AnalysisPage() {
               }
             />
           </div>
-          <StockfishPanel />
+          <StockfishPanel backendOffline={backendOffline} />
         </aside>
 
         {/* Center: Open Board Stage (First on mobile, center on desktop) */}
-        <section className="order-1 lg:order-2 px-0 sm:px-2 lg:px-4 pt-1 pb-1 lg:pb-2 flex flex-col items-center justify-start lg:overflow-hidden min-h-0 shrink-0 lg:shrink">
+        <section className="order-1 lg:order-2 px-2 sm:px-4 lg:px-5 pt-2.5 pb-2 flex flex-col items-center justify-start lg:overflow-hidden min-h-0 shrink-0 lg:shrink">
           <ChessboardPanel />
         </section>
 
         {/* Mobile Tab Switcher (< lg only) */}
-        <div className="order-2 lg:hidden floating-panel rounded-lg p-1 grid grid-cols-2 gap-1 shrink-0">
+        <div className="order-2 lg:hidden bg-panel border-y border-line p-1 grid grid-cols-2 gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setMobileTab('engine')}
-            className={`h-9 rounded-md text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+            className={`h-9 rounded text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer ${
               mobileTab === 'engine'
                 ? 'bg-accent text-accent-ink font-semibold'
                 : 'text-ivory-muted hover:text-ivory'
@@ -236,7 +282,7 @@ export default function AnalysisPage() {
           <button
             type="button"
             onClick={() => setMobileTab('coach')}
-            className={`h-9 rounded-md text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+            className={`h-9 rounded text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer ${
               mobileTab === 'coach'
                 ? 'bg-accent text-accent-ink font-semibold'
                 : 'text-ivory-muted hover:text-ivory'
@@ -246,17 +292,14 @@ export default function AnalysisPage() {
           </button>
         </div>
 
-        {/* Right: Floating Coach Thread */}
+        {/* Right: Docked Coach Thread */}
         <aside
           className={`order-4 lg:order-3 ${
             mobileTab === 'coach' ? 'flex' : 'hidden'
-          } lg:flex floating-panel rounded-lg flex-col overflow-hidden h-[62vh] min-h-[420px] lg:h-auto lg:min-h-0`}
+          } lg:flex bg-panel border-t lg:border-t-0 lg:border-l border-line flex-col overflow-hidden h-[62vh] min-h-[420px] lg:h-auto lg:min-h-0`}
         >
-          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
-              Coach
-            </span>
-            <span className="text-[10px] font-mono text-ivory-faint">Stockfish + LLM</span>
+          <div className="px-4 h-9 border-b border-line flex items-center justify-between shrink-0">
+            <span className="text-xs font-semibold text-ivory-muted">Coach</span>
           </div>
           <ChatPanel />
         </aside>

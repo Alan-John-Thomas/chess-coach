@@ -25,6 +25,7 @@ export default function ChatPanel() {
   const initSessionForGame = useChatStore((state) => state.initSessionForGame);
   const enterSandboxMode = useChatStore((state) => state.enterSandboxMode);
   const sendMessage = useChatStore((state) => state.sendMessage);
+  const retryMessage = useChatStore((state) => state.retryMessage);
   const cancelSending = useChatStore((state) => state.cancelSending);
   const clearError = useChatStore((state) => state.clearError);
 
@@ -34,11 +35,11 @@ export default function ChatPanel() {
   const serverConfigured = useLlmStore((s) => s.serverConfigured);
   const isSettingsOpen = useLlmStore((s) => s.isSettingsOpen);
   const checkServerStatus = useLlmStore((s) => s.checkServerStatus);
-  const toggleSettings = useLlmStore((s) => s.toggleSettings);
   const setSettingsOpen = useLlmStore((s) => s.setSettingsOpen);
 
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     void checkServerStatus();
@@ -55,6 +56,14 @@ export default function ChatPanel() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending]);
+
+  // Auto-expand composer textarea up to ~120px
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [input]);
 
   const hasUserKey = Boolean(apiKey && apiKey.trim());
   const needsKey = serverConfigured === false && !hasUserKey;
@@ -89,42 +98,23 @@ export default function ChatPanel() {
         } ${toSanMove(fens[currentMoveIndex], rawMove)}`
       : 'Start';
 
-  const statusText = hasUserKey
-    ? `${provider} key`
-    : serverConfigured
-    ? 'Server ready'
-    : serverConfigured === false
-    ? 'Not connected'
-    : 'Checking…';
-
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Sub-header Context Strip + BYOK Key Toggle */}
-      <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 text-[11px] shrink-0">
+      {/* Sub-header Context Strip (provider pill moved to top-bar Settings gear) */}
+      <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 text-xs shrink-0">
         <span className="text-ivory-faint truncate">
           {sessionId ? 'Game thread' : 'Position review'} ·{' '}
           <span className="font-mono text-ivory-muted tabular-nums">{contextLabel}</span>
         </span>
-
-        <button
-          type="button"
-          onClick={toggleSettings}
-          className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-mono transition cursor-pointer ${
-            hasUserKey
-              ? 'border-[#5c9c49]/40 text-[#8ed079] bg-[#5c9c49]/12'
-              : needsKey
-              ? 'border-peach/45 text-peach-soft bg-peach/12'
-              : 'border-line text-ivory-muted hover:text-ivory hover:border-line-strong'
-          }`}
-          title="Configure API key (BYOK)"
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              hasUserKey || serverConfigured ? 'bg-[#5c9c49]' : needsKey ? 'bg-peach' : 'bg-ivory-faint'
-            }`}
-          />
-          <span>{needsKey ? 'Connect LLM' : statusText}</span>
-        </button>
+        {needsKey && (
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="shrink-0 text-[11px] font-medium text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
+          >
+            Add API key
+          </button>
+        )}
       </div>
 
       {/* Inline BYOK Connect Form */}
@@ -159,24 +149,34 @@ export default function ChatPanel() {
             </div>
           )
         ) : (
-          messages.map((msg) => <MessageBubble key={msg.id} message={msg} />)
+          messages.map((msg) => (
+            <MessageBubble
+              key={msg.id}
+              message={msg}
+              onRetry={
+                msg.retryable
+                  ? () => void retryMessage(msg.id, currentFen)
+                  : undefined
+              }
+            />
+          ))
         )}
 
         {isSending && (
-          <div className="flex items-center justify-between gap-2 text-xs text-ivory-faint font-mono">
+          <div className="flex items-center justify-between gap-2 text-xs text-ivory-faint">
             <span className="truncate">
-              Evaluating via{' '}
+              Thinking via{' '}
               {hasUserKey
                 ? model.trim() ||
                   LLM_PROVIDER_OPTIONS.find((p) => p.id === provider)?.defaultModel ||
                   provider
-                : 'server'}
+                : 'coach'}
               …
             </span>
             <button
               type="button"
               onClick={cancelSending}
-              className="shrink-0 text-[11px] font-sans text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
+              className="shrink-0 text-[11px] text-peach-soft hover:text-ivory underline underline-offset-2 cursor-pointer"
             >
               Cancel
             </button>
@@ -203,45 +203,51 @@ export default function ChatPanel() {
         </div>
       )}
 
-      {/* Composer Area */}
-      <div className="px-4 py-3 border-t border-line/80 space-y-2.5 shrink-0 bg-obsidian/25">
-        <QuickChips
-          onSelect={handleChipSelect}
-          disabled={isSending || isLoadingHistory || needsKey}
-          hasMovesPlayed={currentMoveIndex >= 0}
-        />
+      {/* Composer Area (starter chips disappear once thread starts; send button merged inside input) */}
+      <div className="px-3.5 py-3 border-t border-line space-y-2 shrink-0">
+        {messages.length === 0 && (
+          <QuickChips
+            onSelect={handleChipSelect}
+            disabled={isSending || isLoadingHistory || needsKey}
+            hasMovesPlayed={currentMoveIndex >= 0}
+          />
+        )}
 
-        <form onSubmit={handleSubmit} className="flex items-end gap-2">
+        <form
+          onSubmit={handleSubmit}
+          className="relative rounded-md bg-obsidian border border-line focus-within:border-line-strong transition"
+        >
           <textarea
-            rows={2}
+            ref={textareaRef}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isSending || isLoadingHistory || needsKey}
             placeholder={
               needsKey
-                ? 'Connect an LLM above to ask questions…'
+                ? 'Add an API key in AI settings to chat…'
                 : 'Ask about plans, tactics, or candidate moves…'
             }
-            className="flex-1 resize-none bg-obsidian border border-line focus:border-line-strong focus:outline-none rounded px-3 py-2 text-[13px] text-ivory placeholder-ivory-faint disabled:opacity-50 select-text"
+            className="w-full resize-none bg-transparent focus:outline-none pl-3 pr-11 py-2.5 text-[13px] text-ivory placeholder-ivory-faint disabled:opacity-50 select-text leading-snug min-h-[40px] max-h-[120px]"
           />
           {isSending ? (
             <button
               type="button"
               onClick={cancelSending}
-              className="h-9 w-9 flex items-center justify-center bg-peach/20 hover:bg-peach/35 border border-peach/45 text-peach-soft rounded transition cursor-pointer shrink-0"
+              className="absolute right-1.5 bottom-1.5 h-7 w-7 flex items-center justify-center bg-peach/20 hover:bg-peach/35 border border-peach/45 text-peach-soft rounded transition cursor-pointer"
               title="Stop request"
             >
-              <IconStop className="w-3.5 h-3.5" />
+              <IconStop className="w-3 h-3" />
             </button>
           ) : (
             <button
               type="submit"
               disabled={!input.trim() || isLoadingHistory || needsKey}
-              className="h-9 w-9 flex items-center justify-center bg-accent hover:bg-accent-hover text-accent-ink rounded-md transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+              className="absolute right-1.5 bottom-1.5 h-7 w-7 flex items-center justify-center bg-accent hover:bg-accent-hover text-accent-ink rounded transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
               title="Send (Enter)"
             >
-              <IconSend className="w-4 h-4" />
+              <IconSend className="w-3.5 h-3.5" />
             </button>
           )}
         </form>

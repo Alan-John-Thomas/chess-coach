@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../store/useGameStore';
 import { useAnalysisStore } from '../../store/useAnalysisStore';
+import { gameApi } from '../../api/gameApi';
+import { GameSummaryDto } from '../../types';
 import {
   MoveClassification,
   classifyMove,
@@ -8,16 +11,24 @@ import {
   uciLineToSan,
   uciToSan,
 } from '../../utils/evalUtils';
-import { toSanMove } from '../../utils/formatters';
+import { formatPlayerName, toSanMove } from '../../utils/formatters';
 import MoveClassBadge from './MoveClassBadge';
 
-export default function StockfishPanel() {
+const SAMPLE_PGN = `1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#`;
+
+interface StockfishPanelProps {
+  backendOffline?: boolean;
+}
+
+export default function StockfishPanel({ backendOffline = false }: StockfishPanelProps) {
+  const navigate = useNavigate();
   const moves = useGameStore((state) => state.moves);
   const fens = useGameStore((state) => state.fens);
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const currentFen = useGameStore((state) => state.currentFen);
   const activeVariation = useGameStore((state) => state.activeVariation);
   const goToMove = useGameStore((state) => state.goToMove);
+  const loadInput = useGameStore((state) => state.loadInput);
 
   const displayedFen = activeVariation
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
@@ -31,7 +42,27 @@ export default function StockfishPanel() {
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const [recentGames, setRecentGames] = useState<GameSummaryDto[]>([]);
   const stopScanRef = useRef(false);
+
+  // Populate quick-links when the move list is empty (fails silently if offline)
+  useEffect(() => {
+    if (moves.length > 0 || backendOffline) return;
+    let cancelled = false;
+    gameApi
+      .getUserGames()
+      .then((list) => {
+        if (!cancelled) setRecentGames(list.slice(0, 4));
+      })
+      .catch(() => {
+        if (!cancelled) setRecentGames([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [moves.length, backendOffline]);
 
   // Stop background scan if game changes / unmounts
   useEffect(() => {
@@ -228,12 +259,12 @@ export default function StockfishPanel() {
                     } ${sanMoves[currentMoveIndex]}`
                   : 'Initial position'}
               </div>
-              <div className="text-[10px] font-mono text-ivory-faint tabular-nums flex items-center gap-1.5">
+              <div className="text-[11px] text-ivory-faint tabular-nums flex items-center gap-1.5">
                 <span>{activeTurn === 'w' ? 'White to move' : 'Black to move'}</span>
                 {activeDeltaLabel && (
                   <>
                     <span>·</span>
-                    <span>Swing {activeDeltaLabel}</span>
+                    <span className="font-mono">Swing {activeDeltaLabel}</span>
                   </>
                 )}
               </div>
@@ -259,10 +290,10 @@ export default function StockfishPanel() {
           </div>
         )}
 
-        {error && (
+        {error && !backendOffline && (
           <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-peach-soft">
             <span className="truncate" title={error}>
-              Engine unavailable
+              Engine error
             </span>
             <button
               type="button"
@@ -334,21 +365,98 @@ export default function StockfishPanel() {
         </div>
       )}
 
-      {/* 4. Move Ledger Header */}
-      <div className="px-4 py-2 border-b border-line flex items-center justify-between text-[10px] text-ivory-faint shrink-0">
-        <span className="uppercase tracking-[0.1em] font-medium">
-          Moves {anyAnnotated ? '· Annotated' : ''}
+      {/* 4. Move Ledger Header (hide count until moves exist; no plies jargon) */}
+      <div className="px-4 py-2 border-b border-line flex items-center justify-between text-xs text-ivory-faint shrink-0">
+        <span className="font-medium text-ivory-muted">
+          {moveRows.length === 0 ? 'Quick start' : anyAnnotated ? 'Moves · Annotated' : 'Moves'}
         </span>
-        <span className="font-mono tabular-nums">
-          {moveRows.length} {moveRows.length === 1 ? 'move' : 'moves'} · {moves.length} {moves.length === 1 ? 'ply' : 'plies'}
-        </span>
+        {moveRows.length > 0 && (
+          <span className="tabular-nums">
+            {moveRows.length} {moveRows.length === 1 ? 'move' : 'moves'}
+          </span>
+        )}
       </div>
 
-      {/* 5. Scrollable Chess.com-Style Annotated SAN Ledger */}
+      {/* 5. Move Ledger OR Utility Empty State */}
       <div className="flex-1 overflow-y-auto py-1">
         {moveRows.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-center px-6 text-ivory-faint text-xs leading-relaxed">
-            Play a move on the board or open a saved game to view move history.
+          <div className="p-3.5 space-y-4 text-xs">
+            <div className="space-y-2">
+              <label className="block text-[11px] text-ivory-muted font-medium">
+                Paste PGN or FEN
+              </label>
+              <textarea
+                rows={3}
+                value={pasteText}
+                onChange={(e) => {
+                  setPasteText(e.target.value);
+                  if (pasteError) setPasteError(null);
+                }}
+                placeholder="1. e4 e5 2. Nf3 Nc6... or a FEN string"
+                className="w-full resize-none rounded bg-obsidian border border-line focus:border-line-strong focus:outline-none px-2.5 py-2 text-[11px] font-mono text-ivory placeholder-ivory-faint select-text"
+              />
+              {pasteError && (
+                <div className="text-[11px] text-peach-soft">{pasteError}</div>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = loadInput(pasteText);
+                    if (!res.ok) {
+                      setPasteError(res.error || 'Invalid input.');
+                    } else {
+                      setPasteText('');
+                      setPasteError(null);
+                    }
+                  }}
+                  disabled={!pasteText.trim()}
+                  className="flex-1 h-8 rounded bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-[11px] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Load position
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadInput(SAMPLE_PGN);
+                    setPasteError(null);
+                  }}
+                  className="h-8 px-2.5 rounded border border-line-strong bg-surface hover:bg-surface-hover text-ivory-muted hover:text-ivory text-[11px] transition cursor-pointer shrink-0"
+                  title="Load Morphy's 1858 Opera Game"
+                >
+                  Sample game
+                </button>
+              </div>
+            </div>
+
+            {recentGames.length > 0 && (
+              <div className="space-y-1.5 pt-2 border-t border-line">
+                <div className="text-[11px] text-ivory-faint font-medium">Recent saved games</div>
+                <div className="space-y-1">
+                  {recentGames.map((g) => (
+                    <button
+                      key={g.gameId}
+                      type="button"
+                      onClick={() => navigate(`/analysis/${g.gameId}`)}
+                      className="w-full text-left px-2.5 py-2 rounded border border-line bg-obsidian/50 hover:bg-surface hover:border-line-strong transition cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate text-[11px] text-ivory-muted">
+                        {formatPlayerName(g.whitePlayer, 'White')}{' '}
+                        <span className="text-ivory-faint">vs</span>{' '}
+                        {formatPlayerName(g.blackPlayer, 'Black')}
+                      </span>
+                      <span className="font-mono text-[10px] text-ivory-faint shrink-0 tabular-nums">
+                        {g.result}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="text-[11px] text-ivory-faint leading-relaxed">
+              Or make moves directly on the board to build a line.
+            </p>
           </div>
         ) : (
           <div>

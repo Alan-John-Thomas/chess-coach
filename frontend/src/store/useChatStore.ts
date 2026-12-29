@@ -30,6 +30,7 @@ export interface ChatState {
   initSessionForGame: (gameId: string) => Promise<void>;
   enterSandboxMode: () => void;
   sendMessage: (content: string, currentFen: string) => Promise<void>;
+  retryMessage: (messageId: string, fallbackFen: string) => Promise<void>;
   cancelSending: () => void;
   clearError: () => void;
   resetChat: () => void;
@@ -186,17 +187,39 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
 
       const isTimeout = isAxiosError(err) && err.code === 'ECONNABORTED';
+      const isNetwork =
+        isAxiosError(err) && (!err.response || err.message === 'Network Error');
+      const status = isAxiosError(err) ? err.response?.status : undefined;
       const message = isTimeout
-        ? 'Request timed out after 35s. Please try again.'
+        ? 'The coach took too long to respond. Try again.'
+        : status === 429
+        ? 'Rate limit reached. Wait a few seconds and retry.'
+        : status === 401 || status === 403
+        ? 'Request rejected. Check your sign-in or API key.'
+        : isNetwork
+        ? "Couldn't reach the coaching server. Check your connection and retry."
         : isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : 'Coach request failed';
+        ? err.response?.data?.message || 'Coach request failed. Please retry.'
+        : 'Coach request failed. Please retry.';
 
-      set({
+      set((state) => ({
         isSending: false,
-        error: message,
-      });
+        error: null,
+        messages: state.messages.map((m) =>
+          m.id === tempId ? { ...m, failedError: message, retryable: true } : m
+        ),
+      }));
     }
+  },
+
+  retryMessage: async (messageId: string, fallbackFen: string) => {
+    const target = get().messages.find((m) => m.id === messageId);
+    if (!target || get().isSending) return;
+    set((state) => ({
+      messages: state.messages.filter((m) => m.id !== messageId),
+      error: null,
+    }));
+    await get().sendMessage(target.content, target.moveContextFen || fallbackFen);
   },
 
   cancelSending: () => {
