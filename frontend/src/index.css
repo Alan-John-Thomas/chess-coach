@@ -39,8 +39,8 @@
   --color-cls-blunder: #d45252;
 
   /* Monochrome marble board tokens */
-  --color-board-dark: #686764;
-  --color-board-light: #dfded9;
+  --color-board-dark: #666562;
+  --color-board-light: #d1d0cb;
 
   /* Humanist chess UI typography (Lichess-inspired Noto Sans, tabular numerals) */
   --font-display: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -120,10 +120,9 @@ body {
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
 }
 
-/* Subtle Chess.com-style boxwood warmth so white pieces separate from alabaster squares */
+/* Warm maple tint via sRGB feColorMatrix: zero custard-yellow sepia cast, crisp dark outlines */
 .chess-piece-white {
-  filter: sepia(0.58) hue-rotate(-5deg) saturate(1.35) brightness(0.86) contrast(1.08)
-    drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
+  filter: url(#piece-wood) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
 }
 
 /* Tactile primary button sheen */

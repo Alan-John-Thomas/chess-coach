@@ -459,7 +459,7 @@ export default function ChessboardPanel() {
                   backgroundSize: '150px 150px',
                 },
                 lightSquareStyle: {
-                  backgroundColor: '#dfded9',
+                  backgroundColor: '#d1d0cb',
                   backgroundImage:
                     'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Cpath d=\'M-6 68 L29 52 L54 74 L92 49 L126 62 M44 -6 L56 32 L38 66 L64 126\' fill=\'none\' stroke=\'rgba(40,38,34,0.075)\' stroke-width=\'0.8\'/%3E%3C/svg%3E")',
                   backgroundSize: '150px 150px',

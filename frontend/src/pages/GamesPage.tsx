@@ -505,7 +505,7 @@ export default function GamesPage() {
                     backgroundSize: '160px 160px',
                   },
                   lightSquareStyle: {
-                    backgroundColor: '#dfded9',
+                    backgroundColor: '#d1d0cb',
                     backgroundImage: MARBLE_LIGHT_BG,
                     backgroundSize: '160px 160px',
                   },

@@ -146,6 +146,34 @@ export default function AnalysisPage() {
           )}
         </div>
 
+        {(gameLoadError || backendOffline) && (
+          <div className="hidden lg:flex items-center gap-2.5 h-8 pl-3 pr-1.5 rounded-full bg-panel ring-1 ring-white/[0.08] text-[12px] font-medium text-ivory tracking-[-0.005em] shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d45252] shrink-0" />
+            <span className="truncate max-w-[260px]">
+              {gameLoadError
+                ? `Unable to load game: ${gameLoadError}`
+                : 'Analysis server unreachable'}
+            </span>
+            {gameLoadError ? (
+              <button
+                type="button"
+                onClick={() => navigate('/games')}
+                className="h-6 px-2.5 rounded-full bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+              >
+                Library
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void analyzePosition(displayedFen)}
+                className="h-6 px-2.5 rounded-full bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center gap-2.5 text-[12px] shrink-0">
           <button
             type="button"
@@ -191,36 +219,39 @@ export default function AnalysisPage() {
         </div>
       )}
 
-      {/* Soft Tonal 3-Column Workbench (no full-height vertical grid walls) */}
-      <main className="relative flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-3 px-2.5 pb-3 pt-1 lg:px-4 lg:pb-4 lg:pt-1 lg:overflow-hidden min-h-0">
-        {/* Subtle Floating Status Pill */}
-        {(gameLoadError || backendOffline) && (
-          <div className="fixed lg:absolute top-14 lg:top-2 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-24px)] px-3.5 py-1.5 rounded-full bg-[#332724]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] text-xs text-peach-soft flex items-center gap-2.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-peach shrink-0" />
+      {/* Mobile Status Banner (never overlaps the board) */}
+      {(gameLoadError || backendOffline) && (
+        <div className="lg:hidden mx-2.5 mb-2 h-9 pl-3 pr-1.5 rounded-[10px] bg-panel ring-1 ring-white/[0.08] text-[12px] font-medium text-ivory flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d45252] shrink-0" />
             <span className="truncate">
               {gameLoadError
                 ? `Unable to load game: ${gameLoadError}`
                 : 'Analysis server unreachable'}
             </span>
-            {gameLoadError ? (
-              <button
-                type="button"
-                onClick={() => navigate('/games')}
-                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
-              >
-                Library
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void analyzePosition(displayedFen)}
-                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
-              >
-                Retry
-              </button>
-            )}
           </div>
-        )}
+          {gameLoadError ? (
+            <button
+              type="button"
+              onClick={() => navigate('/games')}
+              className="h-6 px-2.5 rounded-[6px] bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+            >
+              Library
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void analyzePosition(displayedFen)}
+              className="h-6 px-2.5 rounded-[6px] bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Soft Tonal 3-Column Workbench (no full-height vertical grid walls) */}
+      <main className="relative flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-3 px-2.5 pb-3 pt-1 lg:px-4 lg:pb-4 lg:pt-1 lg:overflow-hidden min-h-0">
 
         {/* Left: Soft Borderless Engine & Moves Panel */}
         <aside
