@@ -24,7 +24,7 @@ export default function QuickChips({
           type="button"
           disabled={disabled}
           onClick={() => onSelect(prompt)}
-          className="group text-left px-3 py-2 rounded-[8px] bg-white/[0.035] hover:bg-white/[0.065] border border-transparent hover:border-line text-[12px] font-medium text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-between gap-1.5"
+          className="group text-left px-3 py-2.5 rounded-[10px] bg-surface/70 hover:bg-surface border-0 text-[12px] font-medium text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-between gap-1.5"
         >
           <span className="truncate">{prompt}</span>
           <span className="text-[11px] text-ivory-faint opacity-0 group-hover:opacity-100 transition shrink-0">

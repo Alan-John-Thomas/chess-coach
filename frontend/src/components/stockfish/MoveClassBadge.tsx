@@ -5,7 +5,7 @@ interface MoveClassBadgeProps {
   compact?: boolean;
 }
 
-const CLASSIFICATION_META: Record<
+export const CLASSIFICATION_META: Record<
   MoveClassification,
   {
     label: string;
@@ -18,44 +18,44 @@ const CLASSIFICATION_META: Record<
   BEST: {
     label: 'Best',
     symbol: '★',
-    circleBg: '#5c9c49',
+    circleBg: '#5fa853',
     symbolColor: '#ffffff',
-    pillClasses: 'text-[#8ed079] border-[#5c9c49]/40 bg-[#5c9c49]/14',
+    pillClasses: 'text-[#9bd890] bg-[#5fa853]/18',
   },
   EXCELLENT: {
     label: 'Excellent',
     symbol: '!',
-    circleBg: '#26c2a3',
-    symbolColor: '#0c1c19',
-    pillClasses: 'text-[#5cdcc2] border-[#26c2a3]/40 bg-[#26c2a3]/14',
+    circleBg: '#36a9c9',
+    symbolColor: '#ffffff',
+    pillClasses: 'text-[#7fd5ed] bg-[#36a9c9]/18',
   },
   GOOD: {
     label: 'Good',
     symbol: '✓',
-    circleBg: '#7fa072',
-    symbolColor: '#ffffff',
-    pillClasses: 'text-[#a8c69c] border-[#7fa072]/35 bg-[#7fa072]/12',
+    circleBg: '#8ea885',
+    symbolColor: '#131712',
+    pillClasses: 'text-[#b7ccb0] bg-[#8ea885]/16',
   },
   INACCURACY: {
     label: 'Inaccuracy',
     symbol: '?!',
-    circleBg: '#e6b84c',
+    circleBg: '#e0b44c',
     symbolColor: '#1d1607',
-    pillClasses: 'text-[#f0c969] border-[#e6b84c]/40 bg-[#e6b84c]/14',
+    pillClasses: 'text-[#f0c969] bg-[#e0b44c]/18',
   },
   MISTAKE: {
     label: 'Mistake',
     symbol: '?',
-    circleBg: '#e58a3c',
+    circleBg: '#de863c',
     symbolColor: '#1d0f05',
-    pillClasses: 'text-[#f2a35d] border-[#e58a3c]/40 bg-[#e58a3c]/14',
+    pillClasses: 'text-[#f2a35d] bg-[#de863c]/18',
   },
   BLUNDER: {
     label: 'Blunder',
     symbol: '??',
-    circleBg: '#d94848',
+    circleBg: '#d45252',
     symbolColor: '#ffffff',
-    pillClasses: 'text-[#f27878] border-[#d94848]/45 bg-[#d94848]/16',
+    pillClasses: 'text-[#f28a8a] bg-[#d45252]/20',
   },
 };
 
@@ -71,10 +71,10 @@ export default function MoveClassBadge({
     if (classification === 'GOOD') {
       return (
         <span
-          className="inline-flex items-center justify-center w-[15px] h-[15px] shrink-0 text-[#86a37a]/55 select-none"
+          className="inline-flex items-center justify-center w-[15px] h-[15px] shrink-0 text-[#8ea885]/65 select-none"
           title={meta.label}
         >
-          <span className="font-mono text-[10px] font-medium leading-none">
+          <span className="text-[11px] font-semibold leading-none">
             {meta.symbol}
           </span>
         </span>
@@ -84,15 +84,14 @@ export default function MoveClassBadge({
     if (classification === 'BEST' || classification === 'EXCELLENT') {
       return (
         <span
-          className="inline-flex items-center justify-center w-[15px] h-[15px] rounded-full shrink-0 border select-none"
+          className="inline-flex items-center justify-center w-[16px] h-[16px] rounded-full shrink-0 select-none"
           style={{
-            backgroundColor: `${meta.circleBg}24`,
-            borderColor: `${meta.circleBg}66`,
-            color: classification === 'BEST' ? '#8ed079' : '#5cdcc2',
+            backgroundColor: `${meta.circleBg}28`,
+            color: meta.circleBg,
           }}
           title={meta.label}
         >
-          <span className="font-mono text-[8.5px] font-semibold leading-none tracking-tighter">
+          <span className="text-[9px] font-bold leading-none">
             {meta.symbol}
           </span>
         </span>
@@ -105,7 +104,7 @@ export default function MoveClassBadge({
         style={{ backgroundColor: meta.circleBg, color: meta.symbolColor }}
         title={meta.label}
       >
-        <span className="font-mono text-[9px] font-bold leading-none tracking-tighter">
+        <span className="text-[9px] font-bold leading-none tracking-tight">
           {meta.symbol}
         </span>
       </span>
@@ -114,11 +113,11 @@ export default function MoveClassBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border pl-1 pr-2 py-0.5 text-[11px] font-medium tracking-tight shrink-0 ${meta.pillClasses}`}
+      className={`inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-0.5 text-[11px] font-semibold tracking-tight shrink-0 ${meta.pillClasses}`}
       title={meta.label}
     >
       <span
-        className="inline-flex items-center justify-center w-[17px] h-[17px] rounded-full font-mono text-[9px] font-bold leading-none tracking-tighter"
+        className="inline-flex items-center justify-center w-[17px] h-[17px] rounded-full text-[9px] font-bold leading-none tracking-tight"
         style={{ backgroundColor: meta.circleBg, color: meta.symbolColor }}
       >
         {meta.symbol}

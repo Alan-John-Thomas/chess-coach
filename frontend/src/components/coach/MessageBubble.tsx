@@ -41,7 +41,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="font-mono text-[12px] text-accent-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
+          className="font-mono text-[12px] text-accent-soft bg-obsidian/80 px-1.5 py-0.5 rounded-[5px]"
         >
           {part.slice(1, -1)}
         </code>
@@ -204,35 +204,27 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
               <button
                 type="button"
                 onClick={() => goToMove(plyContext.moveIndex!)}
-                className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted hover:text-ivory transition cursor-pointer tabular-nums ${
-                  plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
-                }`}
+                className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted hover:text-ivory transition cursor-pointer tabular-nums"
                 title="Jump board to this position"
               >
                 {plyContext.label}
               </button>
             ) : (
-              <span
-                className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted tabular-nums ${
-                  plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
-                }`}
-              >
+              <span className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted tabular-nums">
                 {plyContext.label}
               </span>
             ))}
           {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
         </div>
         <div
-          className={`max-w-[90%] px-3 py-2 rounded border text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text ${
-            message.failedError
-              ? 'bg-peach/8 border-peach/45'
-              : 'bg-surface border-line'
+          className={`max-w-[90%] px-3.5 py-2.5 rounded-[12px] text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text ${
+            message.failedError ? 'bg-[#362825]' : 'bg-surface'
           }`}
         >
           {answer}
         </div>
         {message.failedError && (
-          <div className="max-w-[90%] flex items-center justify-end gap-2 text-[11px] text-peach-soft">
+          <div className="max-w-[90%] flex items-center justify-end gap-2 text-[11px] text-[#e8a49c]">
             <span>{message.failedError}</span>
             {onRetry && (
               <button
@@ -250,7 +242,7 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/55 pl-3">
+    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/65 pl-3">
       <div className="flex items-center gap-1.5 text-[11px] text-ivory-faint flex-wrap">
         <span className="font-semibold text-accent-soft">Coach</span>
         {plyContext &&
@@ -258,19 +250,13 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
             <button
               type="button"
               onClick={() => goToMove(plyContext.moveIndex!)}
-              className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-accent/12 text-accent-soft hover:bg-accent/20 transition cursor-pointer tabular-nums ${
-                plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
-              }`}
+              className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-accent/15 text-accent-soft hover:bg-accent/25 transition cursor-pointer tabular-nums"
               title="Jump board to the position this reply analyzes"
             >
               {plyContext.label}
             </button>
           ) : (
-            <span
-              className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted tabular-nums ${
-                plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
-              }`}
-            >
+            <span className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted tabular-nums">
               {plyContext.label}
             </span>
           ))}
@@ -290,7 +276,7 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
             <span>{showThinking ? 'Hide reasoning' : 'Show reasoning'}</span>
           </button>
           {showThinking && (
-            <div className="mt-1.5 text-[11px] text-ivory-faint font-mono whitespace-pre-wrap bg-obsidian border border-line rounded p-2.5">
+            <div className="mt-1.5 text-[11px] text-ivory-faint font-mono whitespace-pre-wrap bg-obsidian rounded-[8px] p-2.5">
               {thinking}
             </div>
           )}
@@ -302,8 +288,8 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
       </div>
 
       {variationSan.length > 0 && message.moveContextFen && (
-        <div className="mt-1 pt-2 border-t border-line w-full flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono text-ivory-muted truncate tabular-nums">
+        <div className="mt-1 rounded-[10px] bg-obsidian/70 px-2.5 py-2 w-full flex items-center justify-between gap-2">
+          <span className="text-[12px] text-ivory-muted truncate tabular-nums">
             {variationSan.join(' ')}
           </span>
           <button
@@ -315,10 +301,10 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
                 startVariation(message.moveContextFen, variationUci, 'Variation');
               }
             }}
-            className={`shrink-0 text-[11px] font-medium px-2 py-1 rounded border transition cursor-pointer inline-flex items-center gap-1 ${
+            className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition cursor-pointer inline-flex items-center gap-1 ${
               isPlayingThisVariation
-                ? 'border-peach/45 text-peach-soft hover:bg-peach/10'
-                : 'border-accent/40 text-accent-soft hover:bg-accent/12'
+                ? 'bg-cls-blunder/20 text-[#f2a2a2] hover:bg-cls-blunder/30'
+                : 'bg-accent/18 text-accent-soft hover:bg-accent/28'
             }`}
           >
             {isPlayingThisVariation ? (

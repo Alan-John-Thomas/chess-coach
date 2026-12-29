@@ -238,33 +238,33 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* 1. Primary Evaluation Readout (single divider below separates live eval from list) */}
-      <div className="px-4 pt-1 pb-4 border-b border-line shrink-0 space-y-3">
+      {/* 1. Primary Evaluation Readout (single dividerless spacing block, Noto Sans tabular) */}
+      <div className="px-4 pt-1 pb-4 shrink-0 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className={`font-mono text-[15px] font-semibold tracking-tight tabular-nums px-2 py-0.5 rounded-[6px] border shrink-0 ${
+              className={`text-[15px] font-bold tracking-tight tabular-nums px-2.5 py-1 rounded-[8px] shrink-0 ${
                 normalized.whiteWinPercent >= 50
-                  ? 'bg-[#d8d1bc] text-[#17191e] border-[#c4bba0]/80'
-                  : 'bg-surface text-ivory border-line-strong'
+                  ? 'bg-board-light text-[#1b1b1a]'
+                  : 'bg-surface text-ivory'
               }`}
             >
               {isAnalyzing ? '…' : normalized.label}
             </span>
             <div className="min-w-0">
-              <div className="text-[13px] font-medium text-ivory truncate">
+              <div className="text-[13px] font-semibold text-ivory truncate tabular-nums">
                 {currentMoveIndex >= 0
                   ? `${Math.floor(currentMoveIndex / 2) + 1}${
                       currentMoveIndex % 2 === 0 ? '.' : '...'
                     } ${sanMoves[currentMoveIndex]}`
                   : 'Initial position'}
               </div>
-              <div className="text-[12px] text-ivory-muted/85 tabular-nums flex items-center gap-1.5">
+              <div className="text-[12px] text-ivory-muted tabular-nums flex items-center gap-1.5">
                 <span>{activeTurn === 'w' ? 'White to move' : 'Black to move'}</span>
                 {activeDeltaLabel && (
                   <>
                     <span>·</span>
-                    <span className="font-mono">Swing {activeDeltaLabel}</span>
+                    <span>Swing {activeDeltaLabel}</span>
                   </>
                 )}
               </div>
@@ -275,15 +275,15 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
         </div>
 
         <div className="flex items-baseline justify-between gap-3 text-[12px]">
-          <span className="text-ivory-muted/85 shrink-0">Best move</span>
-          <span className="font-mono font-semibold text-accent-soft tabular-nums">
+          <span className="text-ivory-muted shrink-0">Best move</span>
+          <span className="font-semibold text-accent-soft tabular-nums">
             {isAnalyzing ? '…' : bestMoveSan || '—'}
           </span>
         </div>
 
         {pvMoves.length > 0 && !isAnalyzing && (
           <div
-            className="text-[11px] font-mono text-ivory-muted truncate tabular-nums bg-obsidian/70 border border-line px-2.5 py-1.5 rounded-[6px]"
+            className="text-[12px] text-ivory-muted truncate tabular-nums bg-obsidian px-3 py-1.5 rounded-[8px]"
             title={pvMoves.join(' ')}
           >
             {pvMoves.join(' ')}
@@ -310,34 +310,34 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
       {moves.length > 0 && (
         <div className="px-4 pt-3 pb-1 flex items-center justify-between gap-2 shrink-0">
           <div
-            className="flex items-center gap-2 text-[10px] font-mono tabular-nums"
+            className="flex items-center gap-2 text-[11px] font-medium tabular-nums"
             title={`${annotatedMoveCount} graded moves across ${cachedCount}/${fens.length} scanned positions`}
           >
-            <span className="inline-flex items-center gap-1 text-[#8ed079]" title="Best / Excellent">
-              <span className="w-2 h-2 rounded-full bg-[#5c9c49]" />
+            <span className="inline-flex items-center gap-1 text-[#95cf88]" title="Best / Excellent">
+              <span className="w-2 h-2 rounded-full bg-cls-best" />
               {classCounts.BEST}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#a8c69c]" title="Good">
-              <span className="w-2 h-2 rounded-full bg-[#7fa072]" />
+            <span className="inline-flex items-center gap-1 text-[#a8c0a0]" title="Good">
+              <span className="w-2 h-2 rounded-full bg-cls-good" />
               {classCounts.GOOD}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f0c969]" title="Inaccuracies">
-              <span className="w-2 h-2 rounded-full bg-[#e6b84c]" />
+            <span className="inline-flex items-center gap-1 text-[#ecc768]" title="Inaccuracies">
+              <span className="w-2 h-2 rounded-full bg-cls-inaccuracy" />
               {classCounts.INACCURACY}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f2a35d]" title="Mistakes">
-              <span className="w-2 h-2 rounded-full bg-[#e58a3c]" />
+            <span className="inline-flex items-center gap-1 text-[#eda260]" title="Mistakes">
+              <span className="w-2 h-2 rounded-full bg-cls-mistake" />
               {classCounts.MISTAKE}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f27878]" title="Blunders">
-              <span className="w-2 h-2 rounded-full bg-[#d94848]" />
+            <span className="inline-flex items-center gap-1 text-[#e88282]" title="Blunders">
+              <span className="w-2 h-2 rounded-full bg-cls-blunder" />
               {classCounts.BLUNDER}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className="text-[10px] font-mono text-ivory-faint tabular-nums"
+              className="text-[11px] text-ivory-faint tabular-nums"
               title="Scanned positions / total positions in game (including Start)"
             >
               {cachedCount}/{fens.length} pos
@@ -377,14 +377,11 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
         )}
       </div>
 
-      {/* 5. Move Ledger OR Utility Empty State */}
+      {/* 5. Move Ledger OR Utility Empty State (Chess.com-style matte borderless buttons) */}
       <div className="flex-1 overflow-y-auto py-1">
         {moveRows.length === 0 ? (
-          <div className="px-4 pt-1 pb-4 space-y-4">
+          <div className="px-4 pt-1 pb-4 space-y-3.5">
             <div className="space-y-2.5">
-              <label className="block text-[11px] font-medium text-ivory-muted tracking-[0.02em]">
-                Paste PGN or FEN
-              </label>
               <textarea
                 rows={3}
                 value={pasteText}
@@ -392,13 +389,13 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
                   setPasteText(e.target.value);
                   if (pasteError) setPasteError(null);
                 }}
-                placeholder="1. e4 e5 2. Nf3 Nc6... or a FEN string"
-                className="w-full resize-none rounded-[8px] bg-obsidian/80 border border-line focus:border-line-strong focus:outline-none px-3 py-2 text-[12px] font-mono text-ivory placeholder-ivory-faint select-text transition"
+                placeholder="Paste a PGN or FEN string…"
+                className="w-full resize-none rounded-[10px] bg-obsidian border-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[0_0_0_2px_rgba(46,162,223,0.45)] focus:outline-none px-3 py-2.5 text-[12px] font-mono text-ivory placeholder-ivory-faint select-text transition"
               />
               {pasteError && (
                 <div className="text-[12px] text-peach-soft">{pasteError}</div>
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -411,9 +408,9 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
                     }
                   }}
                   disabled={!pasteText.trim()}
-                  className="btn-primary-sheen flex-1 h-8 rounded-[8px] bg-accent hover:bg-accent-hover text-accent-ink font-medium text-[12px] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="btn-primary-sheen w-full h-9 rounded-[10px] bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-[13px] transition cursor-pointer disabled:bg-surface disabled:text-ivory-faint disabled:shadow-none disabled:cursor-not-allowed"
                 >
-                  Load position
+                  Load
                 </button>
                 <button
                   type="button"
@@ -421,18 +418,18 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
                     loadInput(SAMPLE_PGN);
                     setPasteError(null);
                   }}
-                  className="h-8 px-3 rounded-[8px] bg-white/[0.045] hover:bg-white/[0.08] text-ivory-muted hover:text-ivory font-medium text-[12px] transition cursor-pointer shrink-0"
+                  className="w-full h-9 rounded-[10px] bg-surface hover:bg-surface-hover text-ivory font-medium text-[13px] transition cursor-pointer"
                   title="Load Morphy's 1858 Opera Game"
                 >
-                  Sample game
+                  Load sample game
                 </button>
               </div>
             </div>
 
             {recentGames.length > 0 && (
-              <div className="space-y-1.5 pt-1">
-                <div className="text-[11px] font-medium text-ivory-muted tracking-[0.02em]">
-                  Recent saved games
+              <div className="space-y-1.5 pt-2">
+                <div className="text-[11px] font-medium text-ivory-muted px-0.5">
+                  Recent games
                 </div>
                 <div className="space-y-1">
                   {recentGames.map((g) => (
@@ -440,14 +437,14 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
                       key={g.gameId}
                       type="button"
                       onClick={() => navigate(`/analysis/${g.gameId}`)}
-                      className="w-full text-left px-3 py-2 rounded-[8px] bg-white/[0.03] hover:bg-white/[0.06] transition cursor-pointer flex items-center justify-between gap-2"
+                      className="w-full text-left px-3 py-2.5 rounded-[10px] bg-surface/65 hover:bg-surface transition cursor-pointer flex items-center justify-between gap-2"
                     >
-                      <span className="truncate text-[12px] text-ivory/90">
+                      <span className="truncate text-[12px] font-medium text-ivory/95">
                         {formatPlayerName(g.whitePlayer, 'White')}{' '}
-                        <span className="text-ivory-faint">vs</span>{' '}
+                        <span className="text-ivory-faint font-normal">vs</span>{' '}
                         {formatPlayerName(g.blackPlayer, 'Black')}
                       </span>
-                      <span className="font-mono text-[11px] text-ivory-muted shrink-0 tabular-nums">
+                      <span className="text-[11px] font-semibold text-ivory-muted shrink-0 tabular-nums">
                         {g.result}
                       </span>
                     </button>
@@ -456,8 +453,8 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
               </div>
             )}
 
-            <p className="text-[12px] text-ivory-muted/85 leading-relaxed">
-              Or make moves directly on the board to build a line.
+            <p className="text-[12px] text-ivory-faint leading-relaxed px-0.5">
+              Or make moves directly on the board.
             </p>
           </div>
         ) : (
@@ -470,21 +467,21 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
               return (
                 <div
                   key={row.moveNumber}
-                  className={`grid grid-cols-12 items-center text-[13px] font-mono tabular-nums px-2 py-[2px] ${
-                    rowIdx % 2 === 1 ? 'bg-white/[0.018]' : ''
+                  className={`grid grid-cols-12 items-center text-[13px] tabular-nums px-2 py-[2px] ${
+                    rowIdx % 2 === 1 ? 'bg-white/[0.025]' : ''
                   }`}
                 >
-                  <span className="col-span-2 pl-2 py-1 text-[11px] text-ivory-faint select-none">
+                  <span className="col-span-2 pl-2 py-1 text-[12px] text-ivory-faint select-none">
                     {row.moveNumber}.
                   </span>
 
                   <button
                     type="button"
                     onClick={() => goToMove(row.whiteIndex)}
-                    className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[4px] text-left transition cursor-pointer ${
+                    className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[6px] text-left transition cursor-pointer ${
                       currentMoveIndex === row.whiteIndex
-                        ? 'bg-accent/20 text-ivory font-semibold ring-1 ring-inset ring-accent/45'
-                        : 'text-ivory/85 hover:bg-surface'
+                        ? 'bg-accent/22 text-ivory font-semibold'
+                        : 'text-ivory/90 hover:bg-surface'
                     }`}
                   >
                     <span className="truncate">{row.white}</span>
@@ -495,10 +492,10 @@ export default function StockfishPanel({ backendOffline = false }: StockfishPane
                     <button
                       type="button"
                       onClick={() => goToMove(row.blackIndex!)}
-                      className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[4px] text-left transition cursor-pointer ${
+                      className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[6px] text-left transition cursor-pointer ${
                         currentMoveIndex === row.blackIndex
-                          ? 'bg-accent/20 text-ivory font-semibold ring-1 ring-inset ring-accent/45'
-                          : 'text-ivory/85 hover:bg-surface'
+                          ? 'bg-accent/22 text-ivory font-semibold'
+                          : 'text-ivory/90 hover:bg-surface'
                       }`}
                     >
                       <span className="truncate">{row.black}</span>

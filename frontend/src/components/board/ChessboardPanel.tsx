@@ -6,6 +6,7 @@ import { useAnalysisStore } from '../../store/useAnalysisStore';
 import { classifyMove } from '../../utils/evalUtils';
 import EvalBar from '../stockfish/EvalBar';
 import EvalSparkline from '../stockfish/EvalSparkline';
+import { CLASSIFICATION_META } from '../stockfish/MoveClassBadge';
 import { CUSTOM_CHESS_PIECES } from './customPieces';
 import {
   IconChart,
@@ -190,24 +191,35 @@ export default function ChessboardPanel() {
     }
   }, [activeVariation, currentMoveIndex, fens, moves]);
 
+  const activeClassification =
+    !activeVariation && currentMoveIndex >= 0
+      ? classifications[currentMoveIndex] ?? null
+      : null;
+
   const customSquareStyles = useMemo(() => {
     const styles: Record<string, React.CSSProperties> = {};
 
     if (lastMoveSquares) {
-      styles[lastMoveSquares.from] = { backgroundColor: 'rgba(228, 194, 84, 0.44)' };
-      styles[lastMoveSquares.to] = { backgroundColor: 'rgba(232, 200, 88, 0.62)' };
+      const clsBg = activeClassification
+        ? `${CLASSIFICATION_META[activeClassification].circleBg}3d`
+        : 'rgba(46, 162, 223, 0.24)';
+      const clsToBg = activeClassification
+        ? `${CLASSIFICATION_META[activeClassification].circleBg}5c`
+        : 'rgba(46, 162, 223, 0.36)';
+      styles[lastMoveSquares.from] = { backgroundColor: clsBg };
+      styles[lastMoveSquares.to] = { backgroundColor: clsToBg };
     }
 
     if (checkSquare) {
       styles[checkSquare] = {
         background:
-          'radial-gradient(circle, rgba(217, 72, 72, 0.88) 0%, rgba(217, 72, 72, 0.32) 60%, transparent 82%)',
+          'radial-gradient(circle, rgba(212, 82, 82, 0.9) 0%, rgba(212, 82, 82, 0.35) 60%, transparent 82%)',
       };
     }
 
     if (selectedSquare) {
       styles[selectedSquare] = {
-        backgroundColor: 'rgba(201, 154, 73, 0.48)',
+        backgroundColor: 'rgba(46, 162, 223, 0.42)',
       };
     }
 
@@ -215,18 +227,40 @@ export default function ChessboardPanel() {
       styles[square] = isCapture
         ? {
             background:
-              'radial-gradient(circle, transparent 58%, rgba(23, 25, 30, 0.45) 59%, rgba(23, 25, 30, 0.45) 72%, transparent 73%)',
+              'radial-gradient(circle, transparent 58%, rgba(20, 20, 19, 0.46) 59%, rgba(20, 20, 19, 0.46) 72%, transparent 73%)',
             cursor: 'pointer',
           }
         : {
             background:
-              'radial-gradient(circle, rgba(17, 19, 23, 0.34) 20%, transparent 21%)',
+              'radial-gradient(circle, rgba(20, 20, 19, 0.36) 20%, transparent 21%)',
             cursor: 'pointer',
           };
     }
 
     return styles;
-  }, [lastMoveSquares, checkSquare, selectedSquare, legalMoveSquares]);
+  }, [lastMoveSquares, activeClassification, checkSquare, selectedSquare, legalMoveSquares]);
+
+  const onBoardBadge = useMemo(() => {
+    if (!lastMoveSquares?.to || !activeClassification) return null;
+    const sq = lastMoveSquares.to;
+    const fileIdx = sq.charCodeAt(0) - 97; // 0..7
+    const rankIdx = Number(sq[1]) - 1; // 0..7
+    if (fileIdx < 0 || fileIdx > 7 || rankIdx < 0 || rankIdx > 7) return null;
+
+    const col = orientation === 'white' ? fileIdx : 7 - fileIdx;
+    const row = orientation === 'white' ? 7 - rankIdx : rankIdx;
+
+    // Anchor on top-right corner of destination square; tuck inward on edge squares so badge never clips
+    const tx = col === 7 ? '-92%' : '-50%';
+    const ty = row === 0 ? '8%' : '-40%';
+
+    return {
+      left: `${(col + 1) * 12.5}%`,
+      top: `${row * 12.5}%`,
+      transform: `translate(${tx}, ${ty})`,
+      meta: CLASSIFICATION_META[activeClassification],
+    };
+  }, [lastMoveSquares, activeClassification, orientation]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -294,7 +328,7 @@ export default function ChessboardPanel() {
       {
         startSquare: best.slice(0, 2),
         endSquare: best.slice(2, 4),
-        color: 'rgba(92, 156, 73, 0.88)',
+        color: 'rgba(46, 162, 223, 0.88)',
       },
     ];
   }, [currentAnalysis]);
@@ -334,13 +368,13 @@ export default function ChessboardPanel() {
       <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2">
         {activeVariation && (
           <div className={`w-full ${boardMaxClass}`}>
-            <div className="w-full flex items-center justify-between gap-2 px-3 py-1 rounded border border-accent/40 bg-panel text-xs">
+            <div className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-[8px] bg-panel text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span className="font-medium text-accent-soft truncate">
+                <span className="font-semibold text-accent-soft truncate">
                   {activeVariation.label}
                 </span>
-                <span className="font-mono text-ivory-muted shrink-0 tabular-nums">
+                <span className="text-ivory-muted font-medium shrink-0 tabular-nums">
                   {activeVariation.stepIndex === 0
                     ? 'Start'
                     : `${activeVariation.stepIndex}/${activeVariation.sanMoves.length} ${
@@ -400,7 +434,7 @@ export default function ChessboardPanel() {
           </div>
         )}
 
-        {/* Eval Bar tucked flush against the square board */}
+        {/* Eval Bar tucked flush against the monochrome marble board */}
         <div className={`w-full ${boardMaxClass} flex items-stretch gap-1.5`}>
           <div className="flex self-stretch">
             <EvalBar
@@ -411,26 +445,36 @@ export default function ChessboardPanel() {
             />
           </div>
 
-          <div className="flex-1 aspect-square min-w-0 rounded-[4px] overflow-hidden border border-line-strong shadow-[0_18px_42px_rgba(0,0,0,0.45)]">
+          <div className="relative flex-1 aspect-square min-w-0 rounded-[5px] overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.48)]">
             <Chessboard
               options={{
                 position: displayedFen,
                 boardOrientation: orientation,
                 pieces: CUSTOM_CHESS_PIECES,
                 showNotation: true,
-                darkSquareStyle: { backgroundColor: '#5f9182' },
-                lightSquareStyle: { backgroundColor: '#eee9d5' },
-                darkSquareNotationStyle: { color: 'rgba(238, 233, 213, 0.85)' },
-                lightSquareNotationStyle: { color: 'rgba(63, 102, 90, 0.88)' },
+                darkSquareStyle: {
+                  backgroundColor: '#666562',
+                  backgroundImage:
+                    'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Cpath d=\'M-5 24 L26 42 L58 31 L89 63 L125 54 M18 125 L41 88 L72 79 L98 110 M62 -5 L76 28 L108 16\' fill=\'none\' stroke=\'rgba(255,255,255,0.08)\' stroke-width=\'0.9\'/%3E%3Cpath d=\'M10 92 L46 68 L84 96\' fill=\'none\' stroke=\'rgba(210,185,140,0.09)\' stroke-width=\'0.75\'/%3E%3C/svg%3E")',
+                  backgroundSize: '150px 150px',
+                },
+                lightSquareStyle: {
+                  backgroundColor: '#dfded9',
+                  backgroundImage:
+                    'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Cpath d=\'M-6 68 L29 52 L54 74 L92 49 L126 62 M44 -6 L56 32 L38 66 L64 126\' fill=\'none\' stroke=\'rgba(40,38,34,0.075)\' stroke-width=\'0.8\'/%3E%3C/svg%3E")',
+                  backgroundSize: '150px 150px',
+                },
+                darkSquareNotationStyle: { color: 'rgba(236, 234, 229, 0.85)' },
+                lightSquareNotationStyle: { color: 'rgba(58, 56, 52, 0.82)' },
                 alphaNotationStyle: {
-                  fontFamily: 'var(--font-mono)',
+                  fontFamily: 'var(--font-sans)',
                   fontSize: '10px',
-                  fontWeight: 600,
+                  fontWeight: 700,
                 },
                 numericNotationStyle: {
-                  fontFamily: 'var(--font-mono)',
+                  fontFamily: 'var(--font-sans)',
                   fontSize: '10px',
-                  fontWeight: 600,
+                  fontWeight: 700,
                 },
                 boardStyle: {
                   borderRadius: '0px',
@@ -440,15 +484,15 @@ export default function ChessboardPanel() {
                 squareStyles: customSquareStyles,
                 arrows: engineArrows,
                 arrowOptions: {
-                  color: 'rgba(92, 156, 73, 0.9)',
-                  secondaryColor: 'rgba(229, 138, 60, 0.85)',
-                  tertiaryColor: 'rgba(230, 184, 76, 0.85)',
+                  color: 'rgba(46, 162, 223, 0.88)',
+                  secondaryColor: 'rgba(222, 134, 60, 0.86)',
+                  tertiaryColor: 'rgba(224, 180, 76, 0.86)',
                   arrowLengthReducerDenominator: isShortArrow ? 14 : 8,
                   sameTargetArrowLengthReducerDenominator: 4,
                   arrowWidthDenominator: isShortArrow ? 7.2 : 5.8,
                   activeArrowWidthMultiplier: 1,
-                  opacity: 0.84,
-                  activeOpacity: 0.92,
+                  opacity: 0.86,
+                  activeOpacity: 0.94,
                   arrowStartOffset: isShortArrow ? 0.14 : 0,
                 },
                 allowDragging: !activeVariation || activeVariation.label === 'Custom line',
@@ -457,6 +501,25 @@ export default function ChessboardPanel() {
                 onSquareClick: handleSquareClick,
               }}
             />
+
+            {/* Chess.com-style On-Board Move Quality Badge */}
+            {onBoardBadge && (
+              <div
+                className="pointer-events-none absolute z-20 w-[22px] h-[22px] sm:w-[27px] sm:h-[27px] rounded-full flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ring-2 ring-[#1b1b1a]/85"
+                style={{
+                  left: onBoardBadge.left,
+                  top: onBoardBadge.top,
+                  transform: onBoardBadge.transform,
+                  backgroundColor: onBoardBadge.meta.circleBg,
+                  color: onBoardBadge.meta.symbolColor,
+                }}
+                title={onBoardBadge.meta.label}
+              >
+                <span className="text-[10px] sm:text-[12px] font-bold leading-none tracking-tight">
+                  {onBoardBadge.meta.symbol}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -464,7 +527,7 @@ export default function ChessboardPanel() {
       {/* Borderless Bottom Playback & Utility Strip (sits cleanly under board; graph hidden at Move 0) */}
       <div className={`w-full ${boardMaxClass} shrink-0 space-y-2`}>
         {showGraphPanel && (
-          <div className="bg-panel border border-line rounded-[8px] px-2.5 py-2">
+          <div className="bg-panel rounded-[10px] px-2.5 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
             <EvalSparkline
               fens={fens}
               moves={moves}
