@@ -133,9 +133,13 @@ export default function EvalSparkline({
           </span>
           {hasEnoughData && (
             <>
+              <span className="text-ivory-faint/80" title="Peak White / Black evaluation across scanned positions">
+                Peak:
+              </span>
               <span className="text-board-light" title="Peak White eval">
                 W +{peakWhite.toFixed(1)}
               </span>
+              <span className="text-ivory-faint/50">/</span>
               <span className="text-peach-soft" title="Peak Black eval">
                 B {peakBlack.toFixed(1)}
               </span>
@@ -144,7 +148,7 @@ export default function EvalSparkline({
         </div>
 
         <span className="text-ivory-faint shrink-0">
-          {hoverLabel ?? (fens.length > 1 ? `${evalCount}/${fens.length} scanned` : 'Start')}
+          {hoverLabel ?? (fens.length > 1 ? `${evalCount}/${fens.length} pos` : 'Start')}
         </span>
       </div>
 

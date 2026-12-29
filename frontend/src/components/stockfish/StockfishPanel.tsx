@@ -8,14 +8,12 @@ import {
   uciLineToSan,
   uciToSan,
 } from '../../utils/evalUtils';
-import { formatPlayerName, formatResultLabel, toSanMove } from '../../utils/formatters';
+import { toSanMove } from '../../utils/formatters';
 import MoveClassBadge from './MoveClassBadge';
 
 export default function StockfishPanel() {
   const moves = useGameStore((state) => state.moves);
   const fens = useGameStore((state) => state.fens);
-  const currentGame = useGameStore((state) => state.currentGame);
-  const orientation = useGameStore((state) => state.orientation);
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const currentFen = useGameStore((state) => state.currentFen);
   const activeVariation = useGameStore((state) => state.activeVariation);
@@ -103,6 +101,14 @@ export default function StockfishPanel() {
     [fens, analysesByFen]
   );
 
+  const cachedCount = fens.length - uncachedCount;
+  const annotatedMoveCount =
+    classCounts.BEST +
+    classCounts.GOOD +
+    classCounts.INACCURACY +
+    classCounts.MISTAKE +
+    classCounts.BLUNDER;
+
   // Rate-limit-aware sequential review of up to 14 positions per click (respects 20 req / 60s backend limit)
   const handleScanMoves = async () => {
     if (isScanning) {
@@ -118,21 +124,36 @@ export default function StockfishPanel() {
     const targets = fens.filter((f) => !useAnalysisStore.getState().analysesByFen[f]).slice(0, 14);
     if (targets.length === 0) {
       setIsScanning(false);
-      setScanNote('All moves reviewed');
+      setScanNote(`Reviewed ${fens.length}/${fens.length} pos`);
       return;
     }
 
-    let scanned = 0;
+    let rateLimited = false;
     for (const targetFen of targets) {
       if (stopScanRef.current) break;
       await analyzePosition(targetFen);
-      scanned++;
       const latestErr = useAnalysisStore.getState().error;
+      const totalCachedNow = fens.filter(
+        (f) => Boolean(useAnalysisStore.getState().analysesByFen[f])
+      ).length;
       if (latestErr && latestErr.includes('429')) {
-        setScanNote(`Paused (rate limit) after ${scanned}`);
+        rateLimited = true;
+        setScanNote(`Rate limit · ${totalCachedNow}/${fens.length} pos`);
         break;
       }
-      setScanNote(`Reviewed ${scanned}/${targets.length}`);
+      setScanNote(`Scanning ${totalCachedNow}/${fens.length} pos`);
+    }
+
+    const totalCachedEnd = fens.filter(
+      (f) => Boolean(useAnalysisStore.getState().analysesByFen[f])
+    ).length;
+    if (!rateLimited) {
+      const remaining = Math.max(0, fens.length - totalCachedEnd);
+      setScanNote(
+        remaining === 0
+          ? `All ${fens.length}/${fens.length} pos scanned`
+          : `Scanned ${totalCachedEnd}/${fens.length} pos · ${remaining} left`
+      );
     }
 
     // Always restore active board evaluation from cache after scanning
@@ -183,83 +204,17 @@ export default function StockfishPanel() {
     classCounts.BEST + classCounts.INACCURACY + classCounts.MISTAKE + classCounts.BLUNDER > 0;
 
   const activeTurn = (displayedFen.split(' ')[1] || 'w') as 'w' | 'b';
-  const topColor: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
-  const bottomColor: 'w' | 'b' = orientation === 'white' ? 'w' : 'b';
-  const playerName = (c: 'w' | 'b') =>
-    c === 'b'
-      ? formatPlayerName(currentGame?.blackPlayer, 'Black')
-      : formatPlayerName(currentGame?.whitePlayer, 'White');
-  const latestMove = (c: 'w' | 'b') => {
-    for (let i = currentMoveIndex; i >= 0; i--) {
-      if ((i % 2 === 0 ? 'w' : 'b') === c) {
-        const mvNo = Math.floor(i / 2) + 1;
-        return `${mvNo}${c === 'w' ? '.' : '...'} ${sanMoves[i]}`;
-      }
-    }
-    return '';
-  };
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* 0. Compact Match & Players Card (freed vertical space around board) */}
-      <div className="px-3.5 py-2.5 border-b border-line shrink-0 space-y-1.5 bg-obsidian/30">
-        {[topColor, bottomColor].map((c) => {
-          const isTurn = activeTurn === c;
-          const mv = latestMove(c);
-          return (
-            <div key={c} className="flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className={`w-6 h-6 rounded-[4px] flex items-center justify-center overflow-hidden shrink-0 ${
-                    c === 'b' ? 'bg-peach' : 'bg-board-light'
-                  }`}
-                >
-                  <img
-                    src={c === 'b' ? '/pieces/bN.png' : '/pieces/wN.png'}
-                    alt={c === 'b' ? 'Black' : 'White'}
-                    className="w-5 h-5 object-contain"
-                  />
-                </div>
-                <span className="font-display text-[14px] font-medium text-ivory truncate leading-none">
-                  {playerName(c)}
-                </span>
-                {isTurn && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                    title="To move"
-                  />
-                )}
-              </div>
-              {mv && (
-                <span className="font-mono text-[11px] text-ivory-muted shrink-0 tabular-nums">
-                  {mv}
-                </span>
-              )}
-            </div>
-          );
-        })}
-
-        {currentGame && (
-          <div className="pt-1 flex items-center justify-between gap-2 text-[10px] text-ivory-faint font-mono">
-            <span className="truncate font-sans">
-              {currentGame.event || 'Saved game'}
-              {currentGame.gameDate ? ` · ${currentGame.gameDate}` : ''}
-            </span>
-            <span className="shrink-0 px-1.5 py-0.2 rounded bg-surface border border-line text-ivory-muted tabular-nums">
-              {formatResultLabel(currentGame.result)}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* 1. Primary Evaluation Card */}
-      <div className="px-4 py-3.5 border-b border-line shrink-0 space-y-2.5">
+      {/* 1. Primary Evaluation Card (duplicate player/result block removed; lives in navbar) */}
+      <div className="px-4 py-3 border-b border-line shrink-0 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`font-mono text-base font-semibold tracking-tight tabular-nums px-2 py-0.5 rounded-[4px] border shrink-0 ${
                 normalized.whiteWinPercent >= 50
-                  ? 'bg-board-light text-[#15181f] border-board-light'
+                  ? 'bg-[#d8d1bc] text-[#17191e] border-[#c4bba0]/80'
                   : 'bg-surface text-ivory border-line-strong'
               }`}
             >
@@ -273,11 +228,15 @@ export default function StockfishPanel() {
                     } ${sanMoves[currentMoveIndex]}`
                   : 'Initial position'}
               </div>
-              {activeDeltaLabel && (
-                <div className="text-[10px] font-mono text-ivory-faint tabular-nums">
-                  Swing {activeDeltaLabel}
-                </div>
-              )}
+              <div className="text-[10px] font-mono text-ivory-faint tabular-nums flex items-center gap-1.5">
+                <span>{activeTurn === 'w' ? 'White to move' : 'Black to move'}</span>
+                {activeDeltaLabel && (
+                  <>
+                    <span>·</span>
+                    <span>Swing {activeDeltaLabel}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
@@ -319,7 +278,10 @@ export default function StockfishPanel() {
       {/* 2. Chess.com-style Annotation Summary Counts + Scan Trigger */}
       {moves.length > 0 && (
         <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 text-[10px] font-mono tabular-nums">
+          <div
+            className="flex items-center gap-2 text-[10px] font-mono tabular-nums"
+            title={`${annotatedMoveCount} graded moves across ${cachedCount}/${fens.length} scanned positions`}
+          >
             <span className="inline-flex items-center gap-1 text-[#8ed079]" title="Best / Excellent">
               <span className="w-2 h-2 rounded-full bg-[#5c9c49]" />
               {classCounts.BEST}
@@ -342,19 +304,27 @@ export default function StockfishPanel() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleScanMoves()}
-            disabled={uncachedCount === 0 && !isScanning}
-            className="text-[10px] font-medium px-2 py-0.5 rounded border border-line-strong bg-surface hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-default shrink-0"
-            title={
-              isScanning
-                ? 'Stop scanning'
-                : 'Analyze up to 14 uncached positions (respects rate limit)'
-            }
-          >
-            {isScanning ? 'Stop' : uncachedCount === 0 ? 'Reviewed' : 'Scan'}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              className="text-[10px] font-mono text-ivory-faint tabular-nums"
+              title="Scanned positions / total positions in game (including Start)"
+            >
+              {cachedCount}/{fens.length} pos
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleScanMoves()}
+              disabled={uncachedCount === 0 && !isScanning}
+              className="text-[10px] font-medium px-2 py-0.5 rounded border border-line-strong bg-surface hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-default shrink-0"
+              title={
+                isScanning
+                  ? 'Stop scanning'
+                  : 'Analyze up to 14 next uncached positions (respects rate limit)'
+              }
+            >
+              {isScanning ? 'Stop' : uncachedCount === 0 ? 'Done' : 'Scan'}
+            </button>
+          </div>
         </div>
       )}
 

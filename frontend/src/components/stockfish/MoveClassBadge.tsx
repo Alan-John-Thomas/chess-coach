@@ -68,6 +68,37 @@ export default function MoveClassBadge({
   const meta = CLASSIFICATION_META[classification];
 
   if (compact) {
+    if (classification === 'GOOD') {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-[15px] h-[15px] shrink-0 text-[#86a37a]/55 select-none"
+          title={meta.label}
+        >
+          <span className="font-mono text-[10px] font-medium leading-none">
+            {meta.symbol}
+          </span>
+        </span>
+      );
+    }
+
+    if (classification === 'BEST' || classification === 'EXCELLENT') {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-[15px] h-[15px] rounded-full shrink-0 border select-none"
+          style={{
+            backgroundColor: `${meta.circleBg}24`,
+            borderColor: `${meta.circleBg}66`,
+            color: classification === 'BEST' ? '#8ed079' : '#5cdcc2',
+          }}
+          title={meta.label}
+        >
+          <span className="font-mono text-[8.5px] font-semibold leading-none tracking-tighter">
+            {meta.symbol}
+          </span>
+        </span>
+      );
+    }
+
     return (
       <span
         className="inline-flex items-center justify-center w-[17px] h-[17px] rounded-full shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.4)] select-none"
