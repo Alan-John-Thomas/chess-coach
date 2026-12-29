@@ -411,7 +411,7 @@ export default function ChessboardPanel() {
             />
           </div>
 
-          <div className="flex-1 aspect-square min-w-0 rounded-[3px] overflow-hidden border border-line-strong shadow-[0_18px_42px_rgba(0,0,0,0.45)]">
+          <div className="flex-1 aspect-square min-w-0 rounded-[4px] overflow-hidden border border-line-strong shadow-[0_18px_42px_rgba(0,0,0,0.45)]">
             <Chessboard
               options={{
                 position: displayedFen,
@@ -461,10 +461,10 @@ export default function ChessboardPanel() {
         </div>
       </div>
 
-      {/* Bottom Docked Utility & Playback Bar (hides graph completely at Move 0) */}
+      {/* Borderless Bottom Playback & Utility Strip (sits cleanly under board; graph hidden at Move 0) */}
       <div className={`w-full ${boardMaxClass} shrink-0 space-y-2`}>
         {showGraphPanel && (
-          <div className="bg-panel border border-line rounded-md px-2.5 py-2">
+          <div className="bg-panel border border-line rounded-[8px] px-2.5 py-2">
             <EvalSparkline
               fens={fens}
               moves={moves}
@@ -476,14 +476,14 @@ export default function ChessboardPanel() {
           </div>
         )}
 
-        <div className="bg-panel border border-line rounded-md px-2 py-1.5 flex items-center justify-between gap-2 flex-wrap">
-          {/* Larger balanced 4-button transport cluster */}
-          <div className="flex items-center gap-1">
+        <div className="px-0.5 py-1 flex items-center justify-between gap-2 flex-wrap">
+          {/* Ghost 4-button transport cluster */}
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={firstMove}
               disabled={isAtStart}
-              className="w-9 h-8 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title="Start (Up Arrow)"
             >
               <IconSkipStart className="w-4 h-4" />
@@ -492,7 +492,7 @@ export default function ChessboardPanel() {
               type="button"
               onClick={prevMove}
               disabled={isAtStart}
-              className="w-9 h-8 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title="Previous (Left Arrow)"
             >
               <IconChevronLeft className="w-4 h-4" />
@@ -501,7 +501,7 @@ export default function ChessboardPanel() {
               type="button"
               onClick={nextMove}
               disabled={isAtEnd}
-              className="w-9 h-8 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title="Next (Right Arrow)"
             >
               <IconChevronRight className="w-4 h-4" />
@@ -510,23 +510,23 @@ export default function ChessboardPanel() {
               type="button"
               onClick={lastMove}
               disabled={isAtEnd}
-              className="w-9 h-8 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title="End (Down Arrow)"
             >
               <IconSkipEnd className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Real analysis utilities */}
-          <div className="flex items-center gap-1.5 text-xs">
+          {/* Ghost analysis utilities */}
+          <div className="flex items-center gap-0.5 text-[12px] font-medium">
             {hasMoves && (
               <button
                 type="button"
                 onClick={() => setIsGraphExpanded((v) => !v)}
-                className={`h-8 px-2.5 rounded border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                className={`h-8 px-2.5 rounded-[8px] transition cursor-pointer inline-flex items-center gap-1.5 ${
                   isGraphExpanded
-                    ? 'border-accent/50 bg-accent/12 text-accent-soft'
-                    : 'border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory'
+                    ? 'bg-accent/14 text-accent-soft'
+                    : 'btn-ghost'
                 }`}
                 title="Toggle advantage graph"
               >
@@ -537,7 +537,7 @@ export default function ChessboardPanel() {
             <button
               type="button"
               onClick={flipBoard}
-              className="h-8 px-2.5 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1.5"
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
               title="Flip board (F)"
             >
               <IconFlipBoard className="w-3.5 h-3.5" />
@@ -546,7 +546,7 @@ export default function ChessboardPanel() {
             <button
               type="button"
               onClick={() => void handleCopyFen()}
-              className="h-8 px-2.5 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1.5"
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
               title="Copy current FEN"
             >
               <IconCopy className="w-3.5 h-3.5" />
@@ -555,7 +555,7 @@ export default function ChessboardPanel() {
             <button
               type="button"
               onClick={resetGame}
-              className="h-8 px-2.5 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1.5"
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
               title="Reset board to starting position"
             >
               <IconReset className="w-3.5 h-3.5" />

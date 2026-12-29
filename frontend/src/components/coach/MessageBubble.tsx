@@ -204,13 +204,19 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
               <button
                 type="button"
                 onClick={() => goToMove(plyContext.moveIndex!)}
-                className="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] border border-line bg-obsidian/70 text-ivory-muted hover:text-ivory hover:border-accent/45 transition cursor-pointer tabular-nums"
+                className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted hover:text-ivory transition cursor-pointer tabular-nums ${
+                  plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
+                }`}
                 title="Jump board to this position"
               >
                 {plyContext.label}
               </button>
             ) : (
-              <span className="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] border border-line bg-obsidian/70 text-ivory-muted tabular-nums">
+              <span
+                className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted tabular-nums ${
+                  plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
+                }`}
+              >
                 {plyContext.label}
               </span>
             ))}
@@ -252,13 +258,19 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
             <button
               type="button"
               onClick={() => goToMove(plyContext.moveIndex!)}
-              className="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] border border-accent/35 bg-accent/10 text-accent-soft hover:bg-accent/20 transition cursor-pointer tabular-nums"
+              className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-accent/12 text-accent-soft hover:bg-accent/20 transition cursor-pointer tabular-nums ${
+                plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
+              }`}
               title="Jump board to the position this reply analyzes"
             >
               {plyContext.label}
             </button>
           ) : (
-            <span className="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] border border-line bg-obsidian/70 text-ivory-muted tabular-nums">
+            <span
+              className={`text-[11px] px-1.5 py-[1px] rounded-[6px] bg-white/[0.045] text-ivory-muted tabular-nums ${
+                plyContext.label === 'Start' ? 'font-medium' : 'font-mono'
+              }`}
+            >
               {plyContext.label}
             </span>
           ))}

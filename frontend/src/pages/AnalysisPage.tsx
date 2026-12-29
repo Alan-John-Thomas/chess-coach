@@ -122,7 +122,7 @@ export default function AnalysisPage() {
               alt="Chess Coach"
               className="w-5 h-5 object-contain"
             />
-            <span className="font-semibold text-[13px] tracking-tight">Chess Coach</span>
+            <span className="font-semibold text-[13px] tracking-[-0.01em]">Chess Coach</span>
           </button>
 
           {currentGame ? (
@@ -153,10 +153,10 @@ export default function AnalysisPage() {
               setMobileTab('coach');
               toggleSettings();
             }}
-            className={`relative h-7 px-2 rounded flex items-center gap-1.5 transition cursor-pointer ${
+            className={`relative h-7 px-2 rounded-[8px] flex items-center gap-1.5 transition cursor-pointer ${
               isSettingsOpen
-                ? 'bg-surface text-ivory border border-line-strong'
-                : 'text-ivory-muted hover:text-ivory hover:bg-surface/70'
+                ? 'bg-surface text-ivory'
+                : 'text-ivory-muted hover:text-ivory hover:bg-white/[0.055]'
             }`}
             title="AI provider & API key settings"
           >
@@ -192,44 +192,45 @@ export default function AnalysisPage() {
         </div>
       )}
 
-      {/* Unified Error / Offline Strip (single banner instead of competing sidebar errors) */}
-      {(gameLoadError || backendOffline) && (
-        <div className="px-4 py-1.5 border-b border-peach/35 bg-peach/10 text-xs text-peach-soft flex items-center justify-between gap-3 shrink-0">
-          <span className="truncate">
-            {gameLoadError
-              ? `Unable to load game: ${gameLoadError}`
-              : 'Analysis server is unreachable. Check your connection or try again.'}
-          </span>
-          {gameLoadError ? (
-            <button
-              type="button"
-              onClick={() => navigate('/games')}
-              className="underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
-            >
-              Back to library
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void analyzePosition(displayedFen)}
-              className="underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0 font-medium"
-            >
-              Retry
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Edge-to-Edge Docked 3-Column Workbench (Stacked + Tabbed on < lg) */}
-      <main className="flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_340px] xl:grid-cols-[296px_minmax(0,1fr)_368px] lg:overflow-hidden min-h-0">
+      <main className="relative flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_340px] xl:grid-cols-[296px_minmax(0,1fr)_368px] lg:overflow-hidden min-h-0">
+        {/* Subtle Floating Status Pill (replaces full-width layout-shifting banner) */}
+        {(gameLoadError || backendOffline) && (
+          <div className="fixed lg:absolute top-14 lg:top-2.5 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-24px)] px-3.5 py-1.5 rounded-full border border-peach/35 bg-panel/95 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] text-xs text-peach-soft flex items-center gap-2.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-peach shrink-0" />
+            <span className="truncate">
+              {gameLoadError
+                ? `Unable to load game: ${gameLoadError}`
+                : 'Analysis server unreachable'}
+            </span>
+            {gameLoadError ? (
+              <button
+                type="button"
+                onClick={() => navigate('/games')}
+                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
+              >
+                Library
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void analyzePosition(displayedFen)}
+                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Left: Docked Engine & Moves */}
         <aside
           className={`order-3 lg:order-1 ${
             mobileTab === 'engine' ? 'flex' : 'hidden'
           } lg:flex bg-panel border-t lg:border-t-0 lg:border-r border-line flex-col overflow-hidden h-[58vh] min-h-[380px] lg:h-auto lg:min-h-0`}
         >
-          <div className="px-4 h-9 border-b border-line flex items-center justify-between shrink-0">
-            <span className="text-xs font-semibold text-ivory-muted">Engine</span>
+          <div className="px-4 h-10 flex items-center justify-between shrink-0">
+            <span className="text-[13px] font-semibold text-ivory tracking-[-0.01em]">Engine</span>
             <span
               className={`w-2 h-2 rounded-full ${
                 analysisError
@@ -298,8 +299,8 @@ export default function AnalysisPage() {
             mobileTab === 'coach' ? 'flex' : 'hidden'
           } lg:flex bg-panel border-t lg:border-t-0 lg:border-l border-line flex-col overflow-hidden h-[62vh] min-h-[420px] lg:h-auto lg:min-h-0`}
         >
-          <div className="px-4 h-9 border-b border-line flex items-center justify-between shrink-0">
-            <span className="text-xs font-semibold text-ivory-muted">Coach</span>
+          <div className="px-4 h-10 flex items-center justify-between shrink-0">
+            <span className="text-[13px] font-semibold text-ivory tracking-[-0.01em]">Coach</span>
           </div>
           <ChatPanel />
         </aside>

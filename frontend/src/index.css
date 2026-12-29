@@ -11,8 +11,8 @@
   --color-panel: #17191e;
   --color-surface: #20232a;
   --color-surface-hover: #292d36;
-  --color-line: #2a2e38;
-  --color-line-strong: #3b404e;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
 
   /* Typography ink (capped warm off-white, zero halation) */
   --color-ivory: #f1eee5;
@@ -44,10 +44,10 @@
   --color-board-dark: #5f9182;
   --color-board-light: #eee9d5;
 
-  /* Distinctive Editorial Type System */
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Precision Analytical Type System (IBM Plex Sans + Mono) */
+  --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -61,8 +61,10 @@ body {
   background-color: #111215;
   color: #f1eee5;
   font-family: var(--font-sans);
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -120,4 +122,34 @@ body {
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px rgba(9, 10, 14, 0.32));
+}
+
+/* Tactile primary control sheen (matches existing accent hue) */
+.btn-primary-sheen {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Borderless ghost control for board transport & utilities */
+.btn-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--color-ivory-muted);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--color-ivory);
+}
+
+/* Concentric composer container (10px outer, 6px inner button) */
+.composer-shell {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.composer-shell:focus-within {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 3px rgba(201, 154, 73, 0.25);
 }

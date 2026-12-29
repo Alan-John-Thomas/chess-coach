@@ -100,11 +100,17 @@ export default function ChatPanel() {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Sub-header Context Strip (provider pill moved to top-bar Settings gear) */}
-      <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 text-xs shrink-0">
-        <span className="text-ivory-faint truncate">
+      {/* Sub-header Context Strip (Start stays sans-serif; mono only for SAN) */}
+      <div className="px-4 pb-2.5 pt-0.5 border-b border-line flex items-center justify-between gap-2 text-[12px] shrink-0">
+        <span className="text-ivory-muted/85 truncate">
           {sessionId ? 'Game thread' : 'Position review'} ·{' '}
-          <span className="font-mono text-ivory-muted tabular-nums">{contextLabel}</span>
+          <span
+            className={`text-ivory ${
+              currentMoveIndex >= 0 ? 'font-mono tabular-nums' : 'font-medium'
+            }`}
+          >
+            {contextLabel}
+          </span>
         </span>
         {needsKey && (
           <button
@@ -133,17 +139,17 @@ export default function ChatPanel() {
         ) : messages.length === 0 ? (
           isSettingsOpen || needsKey ? null : (
             <div className="h-full flex flex-col items-center justify-center text-center px-6">
-              <div className="w-12 h-12 rounded-lg bg-surface border border-line flex items-center justify-center p-2 mb-3">
+              <div className="w-9 h-9 rounded-[10px] bg-white/[0.045] flex items-center justify-center p-1.5 mb-3">
                 <img
                   src="/images/brand-emblem.png"
                   alt="Coach"
                   className="w-full h-full object-contain opacity-90"
                 />
               </div>
-              <div className="text-sm font-medium text-ivory">
+              <div className="text-[13px] font-medium text-ivory">
                 Ask about this position
               </div>
-              <p className="text-xs text-ivory-faint mt-1.5 max-w-[240px] leading-relaxed">
+              <p className="text-[12px] text-ivory-muted/85 mt-1.5 max-w-[240px] leading-relaxed">
                 Questions include the current FEN and Stockfish evaluation automatically.
               </p>
             </div>
@@ -203,8 +209,8 @@ export default function ChatPanel() {
         </div>
       )}
 
-      {/* Composer Area (starter chips disappear once thread starts; send button merged inside input) */}
-      <div className="px-3.5 py-3 border-t border-line space-y-2 shrink-0">
+      {/* Composer Area (starter chips disappear once thread starts; concentric 10px/6px radii) */}
+      <div className="px-3.5 py-3 space-y-2.5 shrink-0">
         {messages.length === 0 && (
           <QuickChips
             onSelect={handleChipSelect}
@@ -215,7 +221,7 @@ export default function ChatPanel() {
 
         <form
           onSubmit={handleSubmit}
-          className="relative rounded-md bg-obsidian border border-line focus-within:border-line-strong transition"
+          className="composer-shell relative bg-obsidian/85 p-1.5"
         >
           <textarea
             ref={textareaRef}
@@ -229,13 +235,13 @@ export default function ChatPanel() {
                 ? 'Add an API key in AI settings to chat…'
                 : 'Ask about plans, tactics, or candidate moves…'
             }
-            className="w-full resize-none bg-transparent focus:outline-none pl-3 pr-11 py-2.5 text-[13px] text-ivory placeholder-ivory-faint disabled:opacity-50 select-text leading-snug min-h-[40px] max-h-[120px]"
+            className="w-full resize-none bg-transparent focus:outline-none pl-2 pr-10 py-1.5 text-[13px] text-ivory placeholder-ivory-faint disabled:opacity-50 select-text leading-snug min-h-[34px] max-h-[120px]"
           />
           {isSending ? (
             <button
               type="button"
               onClick={cancelSending}
-              className="absolute right-1.5 bottom-1.5 h-7 w-7 flex items-center justify-center bg-peach/20 hover:bg-peach/35 border border-peach/45 text-peach-soft rounded transition cursor-pointer"
+              className="absolute right-1.5 bottom-1.5 h-7 w-7 rounded-[6px] flex items-center justify-center bg-peach/20 hover:bg-peach/35 border border-peach/45 text-peach-soft transition cursor-pointer"
               title="Stop request"
             >
               <IconStop className="w-3 h-3" />
@@ -244,7 +250,7 @@ export default function ChatPanel() {
             <button
               type="submit"
               disabled={!input.trim() || isLoadingHistory || needsKey}
-              className="absolute right-1.5 bottom-1.5 h-7 w-7 flex items-center justify-center bg-accent hover:bg-accent-hover text-accent-ink rounded transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="btn-primary-sheen absolute right-1.5 bottom-1.5 h-7 w-7 rounded-[6px] flex items-center justify-center bg-accent hover:bg-accent-hover text-accent-ink transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
               title="Send (Enter)"
             >
               <IconSend className="w-3.5 h-3.5" />
