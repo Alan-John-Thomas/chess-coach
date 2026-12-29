@@ -46,7 +46,9 @@ export default function ChessboardPanel() {
 
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [isPlayingVariation, setIsPlayingVariation] = useState(false);
-  const [isGraphExpanded, setIsGraphExpanded] = useState(true);
+  const [isGraphExpanded, setIsGraphExpanded] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 1024
+  );
 
   const displayedFen = activeVariation
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
@@ -324,7 +326,7 @@ export default function ChessboardPanel() {
       {/* Top Centered Board Area (no player strips stealing vertical height) */}
       <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2">
         {activeVariation && (
-          <div className={`w-full ${boardMaxClass} pl-[56px]`}>
+          <div className={`w-full ${boardMaxClass} lg:pl-[56px]`}>
             <div className="w-full flex items-center justify-between gap-2 px-3 py-1 rounded-lg floating-panel border-accent/40 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
@@ -392,7 +394,7 @@ export default function ChessboardPanel() {
         )}
 
         {/* Eval Bar aligned strictly to the 1:1 square board */}
-        <div className={`w-full ${boardMaxClass} flex items-stretch gap-2.5`}>
+        <div className={`w-full ${boardMaxClass} flex items-stretch gap-1.5 sm:gap-2.5`}>
           <div className="mb-5 flex self-stretch">
             <EvalBar
               evaluation={currentAnalysis}
@@ -404,7 +406,7 @@ export default function ChessboardPanel() {
 
           <div className="flex-1 min-w-0 flex flex-col">
             <div className="flex items-stretch">
-              <div className="w-5 shrink-0 grid grid-rows-8 select-none">
+              <div className="w-4 sm:w-5 shrink-0 grid grid-rows-8 select-none">
                 {ranks.map((r) => (
                   <div
                     key={r}
@@ -451,7 +453,7 @@ export default function ChessboardPanel() {
               </div>
             </div>
             <div className="flex h-5">
-              <div className="w-5 shrink-0" />
+              <div className="w-4 sm:w-5 shrink-0" />
               <div className="flex-1 grid grid-cols-8 select-none">
                 {files.map((f) => (
                   <div
@@ -467,8 +469,8 @@ export default function ChessboardPanel() {
         </div>
       </div>
 
-      {/* Pullable / Collapsible Advantage Graph + Controls Drawer (default expanded) */}
-      <div className="w-full max-w-[680px] pl-[56px] shrink-0">
+      {/* Pullable / Collapsible Advantage Graph + Controls Drawer (default expanded on desktop, compact on mobile) */}
+      <div className="w-full max-w-[680px] lg:pl-[56px] shrink-0">
         <div className="floating-panel rounded-lg overflow-hidden">
           {/* Pullable Handle Strip (click to expand / collapse) */}
           <button
@@ -488,7 +490,7 @@ export default function ChessboardPanel() {
           {isGraphExpanded ? (
             <div className="px-2.5 py-2 flex items-center gap-2.5">
               {/* Left Nav Pair + Active Move */}
-              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
+              <div className="flex flex-col gap-1 shrink-0 w-[62px] sm:w-[68px]">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -525,7 +527,7 @@ export default function ChessboardPanel() {
               />
 
               {/* Right Nav Pair + Flip */}
-              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
+              <div className="flex flex-col gap-1 shrink-0 w-[62px] sm:w-[68px]">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
