@@ -32,6 +32,7 @@ export interface GameState {
   lastMove: () => void;
   flipBoard: () => void;
   resetGame: () => void;
+  loadInput: (raw: string) => { ok: boolean; error?: string };
   makeMove: (from: string, to: string, promotion?: string) => boolean;
   startVariation: (baseFen: string, uciMoves: string[], label?: string) => boolean;
   stepVariation: (stepIndex: number) => void;
@@ -127,6 +128,62 @@ export const useGameStore = create<GameState>((set, get) => ({
       orientation: 'white',
       activeVariation: null,
     });
+  },
+
+  // Load raw PGN or FEN directly into the local sandbox board
+  loadInput: (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return { ok: false, error: 'Paste a PGN or FEN string first.' };
+
+    // Try FEN first (single line with piece placement slashes)
+    if (!trimmed.includes('\n') && trimmed.split('/').length === 8) {
+      try {
+        const fenChess = new Chess(trimmed);
+        const canonicalFen = fenChess.fen();
+        set({
+          currentGame: null,
+          moves: [],
+          fens: [canonicalFen],
+          currentMoveIndex: -1,
+          currentFen: canonicalFen,
+          orientation: fenChess.turn() === 'b' ? 'black' : 'white',
+          activeVariation: null,
+        });
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Invalid FEN string.' };
+      }
+    }
+
+    // Try PGN
+    try {
+      const pgnChess = new Chess();
+      pgnChess.loadPgn(trimmed);
+      const history = pgnChess.history({ verbose: true });
+      if (history.length === 0) {
+        return { ok: false, error: 'No valid moves found in PGN.' };
+      }
+      const replay = new Chess();
+      const fens = [replay.fen()];
+      const moves: string[] = [];
+      for (const mv of history) {
+        replay.move(mv.san);
+        moves.push(mv.san);
+        fens.push(replay.fen());
+      }
+      set({
+        currentGame: null,
+        moves,
+        fens,
+        currentMoveIndex: -1,
+        currentFen: fens[0],
+        orientation: 'white',
+        activeVariation: null,
+      });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not parse as PGN or FEN.' };
+    }
   },
 
   // Execute an interactive piece move on the active board

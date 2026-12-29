@@ -40,16 +40,16 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full studio-canvas text-ivory flex flex-col lg:flex-row">
-      {/* Left Editorial Hero Artwork (fills 52% desktop height with zero blank void) */}
-      <div className="relative hidden lg:block lg:w-[54%] min-h-screen overflow-hidden border-r border-line">
+      {/* Left Editorial Hero Artwork (fills 54% desktop width) */}
+      <div className="relative hidden lg:block lg:w-[54%] min-h-screen overflow-hidden">
         <img
           src="/images/login-hero.jpg"
           alt="Chess Coach tactical studio illustration"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        {/* Smooth scrims blending artwork edges cleanly into the graphite canvas */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#111317] via-[#111317]/30 to-[#111317]/45" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#111317]/20 via-transparent to-[#111317]/85" />
+        {/* Smooth scrims blending artwork edges cleanly into the matte charcoal canvas */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1b1a] via-[#1b1b1a]/30 to-[#1b1b1a]/45" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1b1b1a]/20 via-transparent to-[#1b1b1a]/90" />
 
         <div className="relative z-10 h-full flex flex-col justify-between p-10">
           <div className="flex items-center gap-2.5">
@@ -58,26 +58,26 @@ export default function LoginPage() {
               alt="Chess Coach"
               className="w-8 h-8 object-contain"
             />
-            <span className="font-display text-[17px] font-semibold tracking-tight text-ivory">
+            <span className="text-[17px] font-semibold tracking-tight text-ivory">
               Chess Coach
             </span>
           </div>
 
           <div className="max-w-md space-y-4">
-            <h2 className="font-display text-[36px] font-medium tracking-tight text-ivory leading-[1.12]">
+            <h2 className="text-[36px] font-bold tracking-tight text-ivory leading-[1.12]">
               Clear engine insight, explained in plain language.
             </h2>
             <p className="text-sm text-ivory-muted leading-relaxed">
               Import PGN games, inspect Stockfish evaluations move by move, and review tactical turning points with your choice of LLM.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#171a20]/80 border border-white/10 text-ivory-muted backdrop-blur-sm">
+              <span className="text-[12px] font-medium px-3 py-1 rounded-full bg-[#252422]/85 text-ivory-muted backdrop-blur-sm">
                 Stockfish 16 UCI
               </span>
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#171a20]/80 border border-white/10 text-ivory-muted backdrop-blur-sm">
+              <span className="text-[12px] font-medium px-3 py-1 rounded-full bg-[#252422]/85 text-ivory-muted backdrop-blur-sm">
                 Move annotations
               </span>
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#171a20]/80 border border-white/10 text-ivory-muted backdrop-blur-sm">
+              <span className="text-[12px] font-medium px-3 py-1 rounded-full bg-[#252422]/85 text-ivory-muted backdrop-blur-sm">
                 BYOK Coach
               </span>
             </div>
@@ -87,18 +87,18 @@ export default function LoginPage() {
 
       {/* Right Auth Column */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-[380px] floating-panel rounded-xl p-8">
-          <div className="flex items-center gap-2.5 mb-7">
+        <div className="w-full max-w-[380px] floating-panel rounded-[14px] p-8">
+          <div className="flex items-center gap-3 mb-7">
             <img
               src="/images/brand-emblem.png"
               alt="Chess Coach"
               className="w-9 h-9 object-contain"
             />
             <div>
-              <div className="font-display text-[20px] font-medium tracking-tight text-ivory leading-tight">
+              <div className="text-[20px] font-bold tracking-tight text-ivory leading-tight">
                 {isRegister ? 'Create your account' : 'Welcome back'}
               </div>
-              <div className="text-xs text-ivory-muted/90 mt-0.5">
+              <div className="text-[12px] text-ivory-muted mt-0.5">
                 {isRegister
                   ? 'Save PGN games and review threads.'
                   : 'Sign in to Chess Coach studio.'}
@@ -107,7 +107,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-md border border-[#d94848]/40 bg-[#d94848]/10 px-3 py-2 text-xs text-[#f28b8b]">
+            <div className="mb-4 rounded-[8px] bg-[#362825] px-3 py-2 text-[12px] text-[#e8a49c]">
               {error}
             </div>
           )}
@@ -115,7 +115,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-ivory-muted">
+                <label className="block text-[12px] font-medium text-ivory-muted">
                   Username
                 </label>
                 <input
@@ -124,46 +124,46 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="magnus"
-                  className="w-full bg-obsidian border border-line focus:border-accent focus:outline-none rounded-md px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
+                  className="w-full bg-obsidian shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[0_0_0_2px_rgba(46,162,223,0.45)] focus:outline-none rounded-[8px] px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
                 />
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-ivory-muted">Email</label>
+              <label className="block text-[12px] font-medium text-ivory-muted">Email</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-obsidian border border-line focus:border-accent focus:outline-none rounded-md px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
+                className="w-full bg-obsidian shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[0_0_0_2px_rgba(46,162,223,0.45)] focus:outline-none rounded-[8px] px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-ivory-muted">Password</label>
+              <label className="block text-[12px] font-medium text-ivory-muted">Password</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-obsidian border border-line focus:border-accent focus:outline-none rounded-md px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
+                className="w-full bg-obsidian shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[0_0_0_2px_rgba(46,162,223,0.45)] focus:outline-none rounded-[8px] px-3 py-2.5 text-[13px] text-ivory placeholder-ivory-faint transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 rounded-md bg-accent hover:bg-accent-hover text-[13px] font-semibold text-accent-ink transition cursor-pointer disabled:opacity-50 mt-1 shadow-[0_6px_18px_rgba(201,154,73,0.22)]"
+              className="btn-primary-sheen w-full h-10 rounded-[10px] bg-accent hover:bg-accent-hover text-[13px] font-semibold text-accent-ink transition cursor-pointer disabled:opacity-50 mt-1"
             >
               {loading ? 'Connecting…' : isRegister ? 'Create account' : 'Sign in'}
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-line flex items-center justify-between text-xs">
-            <span className="text-ivory-muted/90">
+          <div className="mt-6 flex items-center justify-between text-[12px]">
+            <span className="text-ivory-muted">
               {isRegister ? 'Already registered?' : 'New here?'}
             </span>
             <button
@@ -172,7 +172,7 @@ export default function LoginPage() {
                 setIsRegister(!isRegister);
                 setError(null);
               }}
-              className="font-medium text-accent-soft hover:text-ivory transition cursor-pointer"
+              className="font-semibold text-accent-soft hover:text-ivory transition cursor-pointer"
             >
               {isRegister ? 'Sign in' : 'Create account'}
             </button>

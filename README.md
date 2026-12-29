@@ -10,7 +10,7 @@
 Chess Coach is a full-stack chess analysis and coaching application that pairs **Stockfish** UCI evaluations with **LLM** explanations grounded in actual engine lines. Import PGN games, review moves with classifications and an interactive advantage graph, test candidate lines without overwriting game history, and ask position-aware coaching questions using either a server-configured AI provider or your own API key.
 
 **Status:** `v1.0.0` — **Live Demo:** [`https://chess-coach-lac.vercel.app`](https://chess-coach-lac.vercel.app)  
-*(Free-tier note: the backend runs on SnapDeploy's free container tier, which sleeps after 15 minutes of inactivity and may need to be woken up manually before API requests respond. See [Roadmap](#roadmap) for planned Phase 2 work and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.)*
+*(Deployed on Vercel frontend + always-on Azure Docker VM with Caddy TLS + Neon PostgreSQL. See [Roadmap](#roadmap) for planned Phase 2 work and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.)*
 
 ---
 

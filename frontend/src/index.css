@@ -1,53 +1,51 @@
 @import "tailwindcss";
 
 /*
- * Warm Graphite & Antique Brass Studio — 60-30-10 Dark Mode Tokens
- * 60%: Neutral warm charcoal canvas (#111215)
- * 30%: Stepped tonal elevated surfaces (#17191e → #20232a → #292d36)
- * 10%: Burnished Antique Brass (#c99a49) matching brand emblem rim & sage/cream board hero
+ * Matte Marble & Single Sky-Blue Accent (inspired by Lichess, Chess.com & obsidian marble board)
+ * Neutral warm-dark charcoal surfaces with zero blue-slate tint and zero outer grid walls.
  */
 @theme {
-  --color-obsidian: #111215;
-  --color-panel: #17191e;
-  --color-surface: #20232a;
-  --color-surface-hover: #292d36;
-  --color-line: #2a2e38;
-  --color-line-strong: #3b404e;
+  --color-obsidian: #1b1b1a;
+  --color-panel: #252422;
+  --color-surface: #31302d;
+  --color-surface-hover: #3d3b37;
+  --color-line: rgba(255, 255, 255, 0.06);
+  --color-line-strong: rgba(255, 255, 255, 0.12);
 
-  /* Typography ink (capped warm off-white, zero halation) */
-  --color-ivory: #f1eee5;
-  --color-ivory-muted: #a6abb6;
-  --color-ivory-faint: #707684;
+  /* Crisp neutral warm-white ink */
+  --color-ivory: #eceae5;
+  --color-ivory-muted: #b3b0aa;
+  --color-ivory-faint: #87847d;
 
-  /* Primary accent: Burnished Antique Brass (replaces generic AI blue) */
-  --color-accent: #c99a49;
-  --color-accent-hover: #d8aa58;
-  --color-accent-soft: #e6c687;
-  --color-accent-ink: #171209;
+  /* Single restrained accent (matching sky-blue bolt / Lichess / Chess.com arrow) */
+  --color-accent: #2ea2df;
+  --color-accent-hover: #42b2ec;
+  --color-accent-soft: #7cc9f2;
+  --color-accent-ink: #0e161b;
 
-  /* Secondary warm tone */
-  --color-peach: #dc825b;
-  --color-peach-soft: #eea989;
-  --color-gold: #e6b84c;
-  --color-mint: #5fa04e;
-  --color-mint-soft: #a9d69b;
+  /* Semantic error / caution tone (used sparingly for errors & warnings) */
+  --color-peach: #d47a5a;
+  --color-peach-soft: #e69d81;
+  --color-gold: #e0b44c;
+  --color-mint: #5fa853;
+  --color-mint-soft: #9ed494;
 
-  /* Chess.com-inspired move classification semantic colors */
-  --color-cls-best: #5c9c49;
-  --color-cls-excellent: #26c2a3;
-  --color-cls-good: #7fa072;
-  --color-cls-inaccuracy: #e6b84c;
-  --color-cls-mistake: #e58a3c;
-  --color-cls-blunder: #d94848;
+  /* Universal chess review classification semantics */
+  --color-cls-best: #5fa853;
+  --color-cls-excellent: #36a9c9;
+  --color-cls-good: #8ea885;
+  --color-cls-inaccuracy: #e0b44c;
+  --color-cls-mistake: #de863c;
+  --color-cls-blunder: #d45252;
 
-  /* Chessboard hero palette (kept solid sage + warm cream) */
-  --color-board-dark: #5f9182;
-  --color-board-light: #eee9d5;
+  /* Monochrome marble board tokens */
+  --color-board-dark: #666562;
+  --color-board-light: #d1d0cb;
 
-  /* Distinctive Editorial Type System */
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Humanist chess UI typography (Lichess-inspired Noto Sans, tabular numerals) */
+  --font-display: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root {
@@ -58,11 +56,13 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #111215;
-  color: #f1eee5;
+  background-color: #1b1b1a;
+  color: #eceae5;
   font-family: var(--font-sans);
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -71,10 +71,9 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
 }
 
-/* Crisp dark scrollbars */
+/* Subtle dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -85,39 +84,72 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2f333e;
+  background: rgba(255, 255, 255, 0.11);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #424857;
+  background: rgba(255, 255, 255, 0.2);
 }
 
-/* Neutral warm graphite ambient backdrop with faint brass/sage falloff */
+/* Dead-flat matte charcoal canvas (zero AI radial glow blobs) */
 .studio-canvas {
-  background:
-    radial-gradient(ellipse 62% 52% at 50% 38%, rgba(95, 145, 130, 0.075) 0%, rgba(17, 18, 21, 0) 68%),
-    radial-gradient(ellipse 46% 42% at 14% 10%, rgba(201, 154, 73, 0.06) 0%, rgba(17, 18, 21, 0) 62%),
-    radial-gradient(ellipse 40% 36% at 90% 94%, rgba(220, 130, 91, 0.045) 0%, rgba(17, 18, 21, 0) 60%),
-    #111215;
+  background-color: #1b1b1a;
 }
 
-/* Stepped tonal elevation panel */
+/* Borderless tonal panel used on Library & Login cards */
 .floating-panel {
-  background: linear-gradient(180deg, rgba(28, 30, 37, 0.92) 0%, rgba(21, 23, 28, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 14px 34px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(12px);
+  background-color: #252422;
+  border: 0;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
 }
 
-/* Crisp custom piece rendering with subtle grounded shadow */
+/* Subtle marble vein overlays for the board squares (pure CSS data-URI, zero extra assets) */
+.marble-dark-sq {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M-5 24 L26 42 L58 31 L89 63 L125 54 M18 125 L41 88 L72 79 L98 110 M62 -5 L76 28 L108 16' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='0.9'/%3E%3Cpath d='M10 92 L46 68 L84 96' fill='none' stroke='rgba(210,185,140,0.07)' stroke-width='0.7'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Crisp custom piece rendering with soft grounded shadow */
 .chess-piece-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(9, 10, 14, 0.32));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
+}
+
+/* Warm maple tint via sRGB feColorMatrix: zero custard-yellow sepia cast, crisp dark outlines */
+.chess-piece-white {
+  filter: url(#piece-wood) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
+}
+
+/* Tactile primary button sheen */
+.btn-primary-sheen {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Borderless ghost controls (Lichess-style minimal icons) */
+.btn-ghost {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-ivory-muted);
+  transition: background 140ms ease, color 140ms ease;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-ivory);
+}
+
+/* Borderless soft composer with focus ring using single sky-blue accent */
+.composer-shell {
+  border-radius: 12px;
+  background-color: #1b1b1a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: box-shadow 140ms ease;
+}
+.composer-shell:focus-within {
+  box-shadow: 0 0 0 2px rgba(46, 162, 223, 0.45);
 }

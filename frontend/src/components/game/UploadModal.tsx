@@ -72,11 +72,11 @@ export default function UploadModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-md bg-panel border border-line-strong rounded-md p-5 shadow-2xl">
-        <div className="flex items-start justify-between pb-3 border-b border-line">
+      <div className="w-full max-w-md bg-panel rounded-[14px] p-5 shadow-[0_18px_48px_rgba(0,0,0,0.6)]">
+        <div className="flex items-start justify-between pb-3">
           <div>
-            <h2 className="text-sm font-semibold text-ivory">Import PGN</h2>
-            <p className="text-xs text-ivory-faint mt-0.5">
+            <h2 className="text-[15px] font-semibold text-ivory">Import PGN</h2>
+            <p className="text-[12px] text-ivory-muted mt-0.5">
               Single-game .pgn file from Lichess or Chess.com (max 1 MB)
             </p>
           </div>
@@ -84,7 +84,7 @@ export default function UploadModal({
             type="button"
             onClick={handleClose}
             disabled={isUploading}
-            className="text-ivory-faint hover:text-ivory p-1 cursor-pointer disabled:opacity-40"
+            className="btn-ghost p-1.5 cursor-pointer disabled:opacity-40"
             title="Close"
           >
             <IconClose className="w-4 h-4" />
@@ -99,10 +99,10 @@ export default function UploadModal({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`mt-4 border border-dashed rounded p-8 text-center cursor-pointer transition ${
+          className={`mt-2 border border-dashed rounded-[10px] p-8 text-center cursor-pointer transition ${
             isDragging
-              ? 'border-accent bg-accent/10'
-              : 'border-line-strong bg-obsidian/60 hover:border-ivory-muted'
+              ? 'border-accent bg-accent/12'
+              : 'border-white/15 bg-obsidian/70 hover:border-white/30'
           }`}
         >
           <input
@@ -116,22 +116,22 @@ export default function UploadModal({
           <IconUpload className="w-6 h-6 mx-auto text-ivory-faint mb-2.5" />
           {selectedFile ? (
             <div className="space-y-1">
-              <div className="text-sm font-medium text-accent-soft truncate">
+              <div className="text-sm font-semibold text-accent-soft truncate">
                 {selectedFile.name}
               </div>
-              <div className="text-xs text-ivory-faint font-mono tabular-nums">
+              <div className="text-[12px] text-ivory-faint tabular-nums">
                 {(selectedFile.size / 1024).toFixed(1)} KB
               </div>
             </div>
           ) : (
-            <div className="text-xs text-ivory-muted">
+            <div className="text-[12px] text-ivory-muted">
               Drop a PGN file here, or click to browse
             </div>
           )}
         </div>
 
         {error && (
-          <div className="mt-3 border-l-2 border-peach bg-peach/10 px-3 py-2 text-xs text-peach-soft">
+          <div className="mt-3 rounded-[8px] bg-[#362825] px-3 py-2 text-[12px] text-[#e8a49c]">
             {error}
           </div>
         )}
@@ -141,7 +141,7 @@ export default function UploadModal({
             type="button"
             onClick={handleClose}
             disabled={isUploading}
-            className="h-8 px-3 rounded border border-line hover:border-line-strong text-xs text-ivory-muted hover:text-ivory cursor-pointer disabled:opacity-40"
+            className="h-8 px-3.5 rounded-[8px] bg-surface hover:bg-surface-hover text-[12px] font-medium text-ivory-muted hover:text-ivory cursor-pointer disabled:opacity-40 transition"
           >
             Cancel
           </button>
@@ -149,7 +149,7 @@ export default function UploadModal({
             type="button"
             onClick={handleUpload}
             disabled={!selectedFile || isUploading}
-            className="h-8 px-3.5 rounded-md bg-accent hover:bg-accent-hover text-xs font-semibold text-accent-ink transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-primary-sheen h-8 px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-accent-ink transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isUploading ? 'Importing…' : 'Import'}
           </button>

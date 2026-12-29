@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { ChatMessageDto } from '../../types';
 import { uciLineToSan } from '../../utils/evalUtils';
+import { toSanMove } from '../../utils/formatters';
 import { useGameStore } from '../../store/useGameStore';
 import { IconChevronDown, IconPlay, IconStop } from '../ui/Icons';
 
 interface MessageBubbleProps {
   message: ChatMessageDto;
+  onRetry?: () => void;
 }
 
 function splitThinkingContent(raw: string): { thinking: string | null; answer: string } {
@@ -39,7 +41,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="font-mono text-[12px] text-accent-soft bg-obsidian/70 border border-line px-1 py-0.2 rounded-[3px]"
+          className="font-mono text-[12px] text-accent-soft bg-obsidian/80 px-1.5 py-0.5 rounded-[5px]"
         >
           {part.slice(1, -1)}
         </code>
@@ -107,7 +109,7 @@ function renderFormattedContent(raw: string): React.ReactNode {
   return <div className="space-y-2">{nodes}</div>;
 }
 
-export default function MessageBubble({ message }: MessageBubbleProps) {
+export default function MessageBubble({ message, onRetry }: MessageBubbleProps) {
   const [showThinking, setShowThinking] = useState(false);
   const isUser = message.role === 'USER';
 
@@ -120,8 +122,38 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   );
 
   const activeVariation = useGameStore((state) => state.activeVariation);
+  const fens = useGameStore((state) => state.fens);
+  const moves = useGameStore((state) => state.moves);
+  const goToMove = useGameStore((state) => state.goToMove);
   const startVariation = useGameStore((state) => state.startVariation);
   const stopVariation = useGameStore((state) => state.stopVariation);
+
+  // Anchor each message explicitly to the exact game ply it was asked/answered about
+  const plyContext = useMemo<{ label: string; moveIndex: number | null } | null>(() => {
+    const fen = message.moveContextFen;
+    if (!fen) return null;
+
+    const fenIdx = fens.findIndex((f) => f === fen);
+    if (fenIdx === 0) return { label: 'Start', moveIndex: -1 };
+    if (fenIdx > 0 && moves[fenIdx - 1]) {
+      const moveIdx = fenIdx - 1;
+      const moveNo = Math.floor(moveIdx / 2) + 1;
+      const prefix = moveIdx % 2 === 0 ? `${moveNo}.` : `${moveNo}...`;
+      return {
+        label: `${prefix} ${toSanMove(fens[moveIdx], moves[moveIdx])}`,
+        moveIndex: moveIdx,
+      };
+    }
+
+    // Fallback for sandbox / custom variation positions not in loaded game history
+    const parts = fen.split(' ');
+    const fullMove = Number(parts[5] || '1');
+    const side = parts[1] === 'b' ? 'B' : 'W';
+    if (!Number.isNaN(fullMove) && fullMove === 1 && side === 'W' && fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')) {
+      return { label: 'Start', moveIndex: null };
+    }
+    return { label: `Move ${fullMove} · ${side}`, moveIndex: null };
+  }, [message.moveContextFen, fens, moves]);
 
   const variationUci = useMemo(() => {
     if (!message.boardVariation) return [];
@@ -165,27 +197,70 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   if (isUser) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <div className="flex items-center gap-2 text-[10px] text-ivory-faint">
+        <div className="flex items-center gap-1.5 text-[11px] text-ivory-faint flex-wrap justify-end">
           <span>You</span>
-          {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
+          {plyContext &&
+            (plyContext.moveIndex !== null ? (
+              <button
+                type="button"
+                onClick={() => goToMove(plyContext.moveIndex!)}
+                className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted hover:text-ivory transition cursor-pointer tabular-nums"
+                title="Jump board to this position"
+              >
+                {plyContext.label}
+              </button>
+            ) : (
+              <span className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted tabular-nums">
+                {plyContext.label}
+              </span>
+            ))}
+          {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
         </div>
-        <div className="max-w-[90%] px-3 py-2 rounded bg-surface border border-line text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text">
+        <div
+          className={`max-w-[90%] px-3.5 py-2.5 rounded-[12px] text-[13px] text-ivory leading-relaxed whitespace-pre-wrap select-text ${
+            message.failedError ? 'bg-[#362825]' : 'bg-surface'
+          }`}
+        >
           {answer}
         </div>
+        {message.failedError && (
+          <div className="max-w-[90%] flex items-center justify-end gap-2 text-[11px] text-[#e8a49c]">
+            <span>{message.failedError}</span>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="font-medium underline underline-offset-2 hover:text-ivory cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/55 pl-3">
-      <div className="flex items-center gap-2 text-[10px] text-ivory-faint flex-wrap">
-        <span className="uppercase tracking-[0.1em] font-semibold text-accent-soft">Coach</span>
-        {message.modelLabel && (
-          <span className="font-mono text-[10px] text-ivory-faint/80">
-            {message.modelLabel}
-          </span>
-        )}
-        {timeLabel && <span className="font-mono tabular-nums">{timeLabel}</span>}
+    <div className="flex flex-col items-start gap-1.5 border-l-2 border-accent/65 pl-3">
+      <div className="flex items-center gap-1.5 text-[11px] text-ivory-faint flex-wrap">
+        <span className="font-semibold text-accent-soft">Coach</span>
+        {plyContext &&
+          (plyContext.moveIndex !== null ? (
+            <button
+              type="button"
+              onClick={() => goToMove(plyContext.moveIndex!)}
+              className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-accent/15 text-accent-soft hover:bg-accent/25 transition cursor-pointer tabular-nums"
+              title="Jump board to the position this reply analyzes"
+            >
+              {plyContext.label}
+            </button>
+          ) : (
+            <span className="text-[11px] font-medium px-2 py-[1px] rounded-[6px] bg-surface/80 text-ivory-muted tabular-nums">
+              {plyContext.label}
+            </span>
+          ))}
+        {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
       </div>
 
       {thinking && (
@@ -201,7 +276,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
             <span>{showThinking ? 'Hide reasoning' : 'Show reasoning'}</span>
           </button>
           {showThinking && (
-            <div className="mt-1.5 text-[11px] text-ivory-faint font-mono whitespace-pre-wrap bg-obsidian border border-line rounded p-2.5">
+            <div className="mt-1.5 text-[11px] text-ivory-faint font-mono whitespace-pre-wrap bg-obsidian rounded-[8px] p-2.5">
               {thinking}
             </div>
           )}
@@ -213,8 +288,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       </div>
 
       {variationSan.length > 0 && message.moveContextFen && (
-        <div className="mt-1 pt-2 border-t border-line w-full flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono text-ivory-muted truncate tabular-nums">
+        <div className="mt-1 rounded-[10px] bg-obsidian/70 px-2.5 py-2 w-full flex items-center justify-between gap-2">
+          <span className="text-[12px] text-ivory-muted truncate tabular-nums">
             {variationSan.join(' ')}
           </span>
           <button
@@ -226,10 +301,10 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                 startVariation(message.moveContextFen, variationUci, 'Variation');
               }
             }}
-            className={`shrink-0 text-[11px] font-medium px-2 py-1 rounded border transition cursor-pointer inline-flex items-center gap-1 ${
+            className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition cursor-pointer inline-flex items-center gap-1 ${
               isPlayingThisVariation
-                ? 'border-peach/45 text-peach-soft hover:bg-peach/10'
-                : 'border-accent/40 text-accent-soft hover:bg-accent/12'
+                ? 'bg-cls-blunder/20 text-[#f2a2a2] hover:bg-cls-blunder/30'
+                : 'bg-accent/18 text-accent-soft hover:bg-accent/28'
             }`}
           >
             {isPlayingThisVariation ? (

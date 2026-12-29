@@ -33,7 +33,11 @@ export const CUSTOM_CHESS_PIECES: PieceRenderObject = PIECE_CODES.reduce<PieceRe
           src={`/pieces/${code}.png`}
           alt={code}
           draggable={false}
-          className="chess-piece-img"
+          className={
+            code.startsWith('w')
+              ? 'chess-piece-img chess-piece-white'
+              : 'chess-piece-img'
+          }
         />
       </div>
     );
