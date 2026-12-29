@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../store/useGameStore';
 import { useAnalysisStore } from '../../store/useAnalysisStore';
+import { gameApi } from '../../api/gameApi';
+import { GameSummaryDto } from '../../types';
 import {
   MoveClassification,
   classifyMove,
@@ -8,18 +11,24 @@ import {
   uciLineToSan,
   uciToSan,
 } from '../../utils/evalUtils';
-import { formatPlayerName, formatResultLabel, toSanMove } from '../../utils/formatters';
+import { formatPlayerName, toSanMove } from '../../utils/formatters';
 import MoveClassBadge from './MoveClassBadge';
 
-export default function StockfishPanel() {
+const SAMPLE_PGN = `1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#`;
+
+interface StockfishPanelProps {
+  backendOffline?: boolean;
+}
+
+export default function StockfishPanel({ backendOffline = false }: StockfishPanelProps) {
+  const navigate = useNavigate();
   const moves = useGameStore((state) => state.moves);
   const fens = useGameStore((state) => state.fens);
-  const currentGame = useGameStore((state) => state.currentGame);
-  const orientation = useGameStore((state) => state.orientation);
   const currentMoveIndex = useGameStore((state) => state.currentMoveIndex);
   const currentFen = useGameStore((state) => state.currentFen);
   const activeVariation = useGameStore((state) => state.activeVariation);
   const goToMove = useGameStore((state) => state.goToMove);
+  const loadInput = useGameStore((state) => state.loadInput);
 
   const displayedFen = activeVariation
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
@@ -33,7 +42,27 @@ export default function StockfishPanel() {
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const [recentGames, setRecentGames] = useState<GameSummaryDto[]>([]);
   const stopScanRef = useRef(false);
+
+  // Populate quick-links when the move list is empty (fails silently if offline)
+  useEffect(() => {
+    if (moves.length > 0 || backendOffline) return;
+    let cancelled = false;
+    gameApi
+      .getUserGames()
+      .then((list) => {
+        if (!cancelled) setRecentGames(list.slice(0, 4));
+      })
+      .catch(() => {
+        if (!cancelled) setRecentGames([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [moves.length, backendOffline]);
 
   // Stop background scan if game changes / unmounts
   useEffect(() => {
@@ -103,6 +132,14 @@ export default function StockfishPanel() {
     [fens, analysesByFen]
   );
 
+  const cachedCount = fens.length - uncachedCount;
+  const annotatedMoveCount =
+    classCounts.BEST +
+    classCounts.GOOD +
+    classCounts.INACCURACY +
+    classCounts.MISTAKE +
+    classCounts.BLUNDER;
+
   // Rate-limit-aware sequential review of up to 14 positions per click (respects 20 req / 60s backend limit)
   const handleScanMoves = async () => {
     if (isScanning) {
@@ -118,21 +155,36 @@ export default function StockfishPanel() {
     const targets = fens.filter((f) => !useAnalysisStore.getState().analysesByFen[f]).slice(0, 14);
     if (targets.length === 0) {
       setIsScanning(false);
-      setScanNote('All moves reviewed');
+      setScanNote(`Reviewed ${fens.length}/${fens.length} pos`);
       return;
     }
 
-    let scanned = 0;
+    let rateLimited = false;
     for (const targetFen of targets) {
       if (stopScanRef.current) break;
       await analyzePosition(targetFen);
-      scanned++;
       const latestErr = useAnalysisStore.getState().error;
+      const totalCachedNow = fens.filter(
+        (f) => Boolean(useAnalysisStore.getState().analysesByFen[f])
+      ).length;
       if (latestErr && latestErr.includes('429')) {
-        setScanNote(`Paused (rate limit) after ${scanned}`);
+        rateLimited = true;
+        setScanNote(`Rate limit · ${totalCachedNow}/${fens.length} pos`);
         break;
       }
-      setScanNote(`Reviewed ${scanned}/${targets.length}`);
+      setScanNote(`Scanning ${totalCachedNow}/${fens.length} pos`);
+    }
+
+    const totalCachedEnd = fens.filter(
+      (f) => Boolean(useAnalysisStore.getState().analysesByFen[f])
+    ).length;
+    if (!rateLimited) {
+      const remaining = Math.max(0, fens.length - totalCachedEnd);
+      setScanNote(
+        remaining === 0
+          ? `All ${fens.length}/${fens.length} pos scanned`
+          : `Scanned ${totalCachedEnd}/${fens.length} pos · ${remaining} left`
+      );
     }
 
     // Always restore active board evaluation from cache after scanning
@@ -183,127 +235,65 @@ export default function StockfishPanel() {
     classCounts.BEST + classCounts.INACCURACY + classCounts.MISTAKE + classCounts.BLUNDER > 0;
 
   const activeTurn = (displayedFen.split(' ')[1] || 'w') as 'w' | 'b';
-  const topColor: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
-  const bottomColor: 'w' | 'b' = orientation === 'white' ? 'w' : 'b';
-  const playerName = (c: 'w' | 'b') =>
-    c === 'b'
-      ? formatPlayerName(currentGame?.blackPlayer, 'Black')
-      : formatPlayerName(currentGame?.whitePlayer, 'White');
-  const latestMove = (c: 'w' | 'b') => {
-    for (let i = currentMoveIndex; i >= 0; i--) {
-      if ((i % 2 === 0 ? 'w' : 'b') === c) {
-        const mvNo = Math.floor(i / 2) + 1;
-        return `${mvNo}${c === 'w' ? '.' : '...'} ${sanMoves[i]}`;
-      }
-    }
-    return '';
-  };
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* 0. Compact Match & Players Card (freed vertical space around board) */}
-      <div className="px-3.5 py-2.5 border-b border-line shrink-0 space-y-1.5 bg-obsidian/30">
-        {[topColor, bottomColor].map((c) => {
-          const isTurn = activeTurn === c;
-          const mv = latestMove(c);
-          return (
-            <div key={c} className="flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className={`w-6 h-6 rounded-[4px] flex items-center justify-center overflow-hidden shrink-0 ${
-                    c === 'b' ? 'bg-peach' : 'bg-board-light'
-                  }`}
-                >
-                  <img
-                    src={c === 'b' ? '/pieces/bN.png' : '/pieces/wN.png'}
-                    alt={c === 'b' ? 'Black' : 'White'}
-                    className="w-5 h-5 object-contain"
-                  />
-                </div>
-                <span className="font-display text-[14px] font-medium text-ivory truncate leading-none">
-                  {playerName(c)}
-                </span>
-                {isTurn && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                    title="To move"
-                  />
-                )}
-              </div>
-              {mv && (
-                <span className="font-mono text-[11px] text-ivory-muted shrink-0 tabular-nums">
-                  {mv}
-                </span>
-              )}
-            </div>
-          );
-        })}
-
-        {currentGame && (
-          <div className="pt-1 flex items-center justify-between gap-2 text-[10px] text-ivory-faint font-mono">
-            <span className="truncate font-sans">
-              {currentGame.event || 'Saved game'}
-              {currentGame.gameDate ? ` · ${currentGame.gameDate}` : ''}
-            </span>
-            <span className="shrink-0 px-1.5 py-0.2 rounded bg-surface border border-line text-ivory-muted tabular-nums">
-              {formatResultLabel(currentGame.result)}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* 1. Primary Evaluation Card */}
-      <div className="px-4 py-3.5 border-b border-line shrink-0 space-y-2.5">
+      {/* 1. Primary Evaluation Readout (single dividerless spacing block, Noto Sans tabular) */}
+      <div className="px-4 pt-1 pb-4 shrink-0 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className={`font-mono text-base font-semibold tracking-tight tabular-nums px-2 py-0.5 rounded-[4px] border shrink-0 ${
+              className={`text-[15px] font-bold tracking-tight tabular-nums px-2.5 py-1 rounded-[8px] shrink-0 ${
                 normalized.whiteWinPercent >= 50
-                  ? 'bg-board-light text-[#15181f] border-board-light'
-                  : 'bg-surface text-ivory border-line-strong'
+                  ? 'bg-board-light text-[#1b1b1a]'
+                  : 'bg-surface text-ivory'
               }`}
             >
               {isAnalyzing ? '…' : normalized.label}
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-ivory truncate">
+              <div className="text-[13px] font-semibold text-ivory truncate tabular-nums">
                 {currentMoveIndex >= 0
                   ? `${Math.floor(currentMoveIndex / 2) + 1}${
                       currentMoveIndex % 2 === 0 ? '.' : '...'
                     } ${sanMoves[currentMoveIndex]}`
                   : 'Initial position'}
               </div>
-              {activeDeltaLabel && (
-                <div className="text-[10px] font-mono text-ivory-faint tabular-nums">
-                  Swing {activeDeltaLabel}
-                </div>
-              )}
+              <div className="text-[12px] text-ivory-muted tabular-nums flex items-center gap-1.5">
+                <span>{activeTurn === 'w' ? 'White to move' : 'Black to move'}</span>
+                {activeDeltaLabel && (
+                  <>
+                    <span>·</span>
+                    <span>Swing {activeDeltaLabel}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
           <MoveClassBadge classification={currentClassification} />
         </div>
 
-        <div className="flex items-baseline justify-between gap-3 text-xs pt-0.5">
-          <span className="text-ivory-faint shrink-0">Best move</span>
-          <span className="font-mono font-semibold text-accent-soft">
+        <div className="flex items-baseline justify-between gap-3 text-[12px]">
+          <span className="text-ivory-muted shrink-0">Best move</span>
+          <span className="font-semibold text-accent-soft tabular-nums">
             {isAnalyzing ? '…' : bestMoveSan || '—'}
           </span>
         </div>
 
         {pvMoves.length > 0 && !isAnalyzing && (
           <div
-            className="text-[11px] font-mono text-ivory-faint truncate tabular-nums bg-obsidian/55 border border-line px-2 py-1 rounded-[4px]"
+            className="text-[12px] text-ivory-muted truncate tabular-nums bg-obsidian px-3 py-1.5 rounded-[8px]"
             title={pvMoves.join(' ')}
           >
             {pvMoves.join(' ')}
           </div>
         )}
 
-        {error && (
+        {error && !backendOffline && (
           <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-peach-soft">
             <span className="truncate" title={error}>
-              Engine unavailable
+              Engine error
             </span>
             <button
               type="button"
@@ -316,69 +306,156 @@ export default function StockfishPanel() {
         )}
       </div>
 
-      {/* 2. Chess.com-style Annotation Summary Counts + Scan Trigger */}
+      {/* 2. Annotation Summary Counts + Scan Trigger (spacing instead of extra divider) */}
       {moves.length > 0 && (
-        <div className="px-4 py-2 border-b border-line flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 text-[10px] font-mono tabular-nums">
-            <span className="inline-flex items-center gap-1 text-[#8ed079]" title="Best / Excellent">
-              <span className="w-2 h-2 rounded-full bg-[#5c9c49]" />
+        <div className="px-4 pt-3 pb-1 flex items-center justify-between gap-2 shrink-0">
+          <div
+            className="flex items-center gap-2 text-[11px] font-medium tabular-nums"
+            title={`${annotatedMoveCount} graded moves across ${cachedCount}/${fens.length} scanned positions`}
+          >
+            <span className="inline-flex items-center gap-1 text-[#95cf88]" title="Best / Excellent">
+              <span className="w-2 h-2 rounded-full bg-cls-best" />
               {classCounts.BEST}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#a8c69c]" title="Good">
-              <span className="w-2 h-2 rounded-full bg-[#7fa072]" />
+            <span className="inline-flex items-center gap-1 text-[#a8c0a0]" title="Good">
+              <span className="w-2 h-2 rounded-full bg-cls-good" />
               {classCounts.GOOD}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f0c969]" title="Inaccuracies">
-              <span className="w-2 h-2 rounded-full bg-[#e6b84c]" />
+            <span className="inline-flex items-center gap-1 text-[#ecc768]" title="Inaccuracies">
+              <span className="w-2 h-2 rounded-full bg-cls-inaccuracy" />
               {classCounts.INACCURACY}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f2a35d]" title="Mistakes">
-              <span className="w-2 h-2 rounded-full bg-[#e58a3c]" />
+            <span className="inline-flex items-center gap-1 text-[#eda260]" title="Mistakes">
+              <span className="w-2 h-2 rounded-full bg-cls-mistake" />
               {classCounts.MISTAKE}
             </span>
-            <span className="inline-flex items-center gap-1 text-[#f27878]" title="Blunders">
-              <span className="w-2 h-2 rounded-full bg-[#d94848]" />
+            <span className="inline-flex items-center gap-1 text-[#e88282]" title="Blunders">
+              <span className="w-2 h-2 rounded-full bg-cls-blunder" />
               {classCounts.BLUNDER}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleScanMoves()}
-            disabled={uncachedCount === 0 && !isScanning}
-            className="text-[10px] font-medium px-2 py-0.5 rounded border border-line-strong bg-surface hover:bg-surface-hover text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-default shrink-0"
-            title={
-              isScanning
-                ? 'Stop scanning'
-                : 'Analyze up to 14 uncached positions (respects rate limit)'
-            }
-          >
-            {isScanning ? 'Stop' : uncachedCount === 0 ? 'Reviewed' : 'Scan'}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              className="text-[11px] text-ivory-faint tabular-nums"
+              title="Scanned positions / total positions in game (including Start)"
+            >
+              {cachedCount}/{fens.length} pos
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleScanMoves()}
+              disabled={uncachedCount === 0 && !isScanning}
+              className="text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-white/[0.045] hover:bg-white/[0.08] text-ivory-muted hover:text-ivory transition cursor-pointer disabled:opacity-40 disabled:cursor-default shrink-0"
+              title={
+                isScanning
+                  ? 'Stop scanning'
+                  : 'Analyze up to 14 next uncached positions (respects rate limit)'
+              }
+            >
+              {isScanning ? 'Stop' : uncachedCount === 0 ? 'Done' : 'Scan'}
+            </button>
+          </div>
         </div>
       )}
 
       {scanNote && (
-        <div className="px-4 py-1 border-b border-line text-[10px] font-mono text-ivory-faint bg-obsidian/40 shrink-0">
+        <div className="px-4 py-1 text-[11px] text-ivory-muted/85 tabular-nums shrink-0">
           {scanNote}
         </div>
       )}
 
       {/* 4. Move Ledger Header */}
-      <div className="px-4 py-2 border-b border-line flex items-center justify-between text-[10px] text-ivory-faint shrink-0">
-        <span className="uppercase tracking-[0.1em] font-medium">
-          Moves {anyAnnotated ? '· Annotated' : ''}
+      <div className="px-4 pt-4 pb-1.5 flex items-center justify-between shrink-0">
+        <span className="text-[11px] font-medium text-ivory-muted tracking-[0.02em]">
+          {moveRows.length === 0 ? 'Quick start' : anyAnnotated ? 'Moves · Annotated' : 'Moves'}
         </span>
-        <span className="font-mono tabular-nums">
-          {moveRows.length} {moveRows.length === 1 ? 'move' : 'moves'} · {moves.length} {moves.length === 1 ? 'ply' : 'plies'}
-        </span>
+        {moveRows.length > 0 && (
+          <span className="text-[11px] text-ivory-muted/80 tabular-nums">
+            {moveRows.length} {moveRows.length === 1 ? 'move' : 'moves'}
+          </span>
+        )}
       </div>
 
-      {/* 5. Scrollable Chess.com-Style Annotated SAN Ledger */}
+      {/* 5. Move Ledger OR Utility Empty State (Chess.com-style matte borderless buttons) */}
       <div className="flex-1 overflow-y-auto py-1">
         {moveRows.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-center px-6 text-ivory-faint text-xs leading-relaxed">
-            Play a move on the board or open a saved game to view move history.
+          <div className="px-4 pt-1 pb-4 space-y-3.5">
+            <div className="space-y-2.5">
+              <textarea
+                rows={3}
+                value={pasteText}
+                onChange={(e) => {
+                  setPasteText(e.target.value);
+                  if (pasteError) setPasteError(null);
+                }}
+                placeholder="Paste a PGN or FEN string…"
+                className="w-full resize-none rounded-[10px] bg-obsidian border-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:shadow-[0_0_0_2px_rgba(46,162,223,0.45)] focus:outline-none px-3 py-2.5 text-[12px] font-mono text-ivory placeholder-ivory-faint select-text transition"
+              />
+              {pasteError && (
+                <div className="text-[12px] text-peach-soft">{pasteError}</div>
+              )}
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = loadInput(pasteText);
+                    if (!res.ok) {
+                      setPasteError(res.error || 'Invalid input.');
+                    } else {
+                      setPasteText('');
+                      setPasteError(null);
+                    }
+                  }}
+                  disabled={!pasteText.trim()}
+                  className="btn-primary-sheen w-full h-9 rounded-[10px] bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-[13px] transition cursor-pointer disabled:bg-surface disabled:text-ivory-faint disabled:shadow-none disabled:cursor-not-allowed"
+                >
+                  Load
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadInput(SAMPLE_PGN);
+                    setPasteError(null);
+                  }}
+                  className="w-full h-9 rounded-[10px] bg-surface hover:bg-surface-hover text-ivory font-medium text-[13px] transition cursor-pointer"
+                  title="Load Morphy's 1858 Opera Game"
+                >
+                  Load sample game
+                </button>
+              </div>
+            </div>
+
+            {recentGames.length > 0 && (
+              <div className="space-y-1.5 pt-2">
+                <div className="text-[11px] font-medium text-ivory-muted px-0.5">
+                  Recent games
+                </div>
+                <div className="space-y-1">
+                  {recentGames.map((g) => (
+                    <button
+                      key={g.gameId}
+                      type="button"
+                      onClick={() => navigate(`/analysis/${g.gameId}`)}
+                      className="w-full text-left px-3 py-2.5 rounded-[10px] bg-surface/65 hover:bg-surface transition cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate text-[12px] font-medium text-ivory/95">
+                        {formatPlayerName(g.whitePlayer, 'White')}{' '}
+                        <span className="text-ivory-faint font-normal">vs</span>{' '}
+                        {formatPlayerName(g.blackPlayer, 'Black')}
+                      </span>
+                      <span className="text-[11px] font-semibold text-ivory-muted shrink-0 tabular-nums">
+                        {g.result}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="text-[12px] text-ivory-faint leading-relaxed px-0.5">
+              Or make moves directly on the board.
+            </p>
           </div>
         ) : (
           <div>
@@ -390,21 +467,21 @@ export default function StockfishPanel() {
               return (
                 <div
                   key={row.moveNumber}
-                  className={`grid grid-cols-12 items-center text-[13px] font-mono tabular-nums px-2 py-[2px] ${
-                    rowIdx % 2 === 1 ? 'bg-white/[0.018]' : ''
+                  className={`grid grid-cols-12 items-center text-[13px] tabular-nums px-2 py-[2px] ${
+                    rowIdx % 2 === 1 ? 'bg-white/[0.025]' : ''
                   }`}
                 >
-                  <span className="col-span-2 pl-2 py-1 text-[11px] text-ivory-faint select-none">
+                  <span className="col-span-2 pl-2 py-1 text-[12px] text-ivory-faint select-none">
                     {row.moveNumber}.
                   </span>
 
                   <button
                     type="button"
                     onClick={() => goToMove(row.whiteIndex)}
-                    className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[4px] text-left transition cursor-pointer ${
+                    className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[6px] text-left transition cursor-pointer ${
                       currentMoveIndex === row.whiteIndex
-                        ? 'bg-accent/20 text-ivory font-semibold ring-1 ring-inset ring-accent/45'
-                        : 'text-ivory/85 hover:bg-surface'
+                        ? 'bg-accent/22 text-ivory font-semibold'
+                        : 'text-ivory/90 hover:bg-surface'
                     }`}
                   >
                     <span className="truncate">{row.white}</span>
@@ -415,10 +492,10 @@ export default function StockfishPanel() {
                     <button
                       type="button"
                       onClick={() => goToMove(row.blackIndex!)}
-                      className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[4px] text-left transition cursor-pointer ${
+                      className={`col-span-5 flex items-center justify-between gap-1 px-2 py-1 rounded-[6px] text-left transition cursor-pointer ${
                         currentMoveIndex === row.blackIndex
-                          ? 'bg-accent/20 text-ivory font-semibold ring-1 ring-inset ring-accent/45'
-                          : 'text-ivory/85 hover:bg-surface'
+                          ? 'bg-accent/22 text-ivory font-semibold'
+                          : 'text-ivory/90 hover:bg-surface'
                       }`}
                     >
                       <span className="truncate">{row.black}</span>

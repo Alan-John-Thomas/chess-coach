@@ -4,18 +4,20 @@ import { Chess } from 'chess.js';
 import { useGameStore } from '../../store/useGameStore';
 import { useAnalysisStore } from '../../store/useAnalysisStore';
 import { classifyMove } from '../../utils/evalUtils';
-import { toSanMove } from '../../utils/formatters';
 import EvalBar from '../stockfish/EvalBar';
 import EvalSparkline from '../stockfish/EvalSparkline';
+import { CLASSIFICATION_META } from '../stockfish/MoveClassBadge';
 import { CUSTOM_CHESS_PIECES } from './customPieces';
 import {
-  IconChevronDown,
+  IconChart,
   IconChevronLeft,
   IconChevronRight,
   IconClose,
+  IconCopy,
   IconFlipBoard,
   IconPause,
   IconPlay,
+  IconReset,
   IconSkipEnd,
   IconSkipStart,
 } from '../ui/Icons';
@@ -40,13 +42,17 @@ export default function ChessboardPanel() {
   const firstMove = useGameStore((state) => state.firstMove);
   const lastMove = useGameStore((state) => state.lastMove);
   const flipBoard = useGameStore((state) => state.flipBoard);
+  const resetGame = useGameStore((state) => state.resetGame);
   const nextVariationStep = useGameStore((state) => state.nextVariationStep);
   const prevVariationStep = useGameStore((state) => state.prevVariationStep);
   const stopVariation = useGameStore((state) => state.stopVariation);
 
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [isPlayingVariation, setIsPlayingVariation] = useState(false);
-  const [isGraphExpanded, setIsGraphExpanded] = useState(true);
+  const [isGraphExpanded, setIsGraphExpanded] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 1024
+  );
+  const [copiedFen, setCopiedFen] = useState(false);
 
   const displayedFen = activeVariation
     ? activeVariation.fens[activeVariation.stepIndex] || currentFen
@@ -185,24 +191,35 @@ export default function ChessboardPanel() {
     }
   }, [activeVariation, currentMoveIndex, fens, moves]);
 
+  const activeClassification =
+    !activeVariation && currentMoveIndex >= 0
+      ? classifications[currentMoveIndex] ?? null
+      : null;
+
   const customSquareStyles = useMemo(() => {
     const styles: Record<string, React.CSSProperties> = {};
 
     if (lastMoveSquares) {
-      styles[lastMoveSquares.from] = { backgroundColor: 'rgba(228, 194, 84, 0.44)' };
-      styles[lastMoveSquares.to] = { backgroundColor: 'rgba(232, 200, 88, 0.62)' };
+      const clsBg = activeClassification
+        ? `${CLASSIFICATION_META[activeClassification].circleBg}3d`
+        : 'rgba(46, 162, 223, 0.24)';
+      const clsToBg = activeClassification
+        ? `${CLASSIFICATION_META[activeClassification].circleBg}5c`
+        : 'rgba(46, 162, 223, 0.36)';
+      styles[lastMoveSquares.from] = { backgroundColor: clsBg };
+      styles[lastMoveSquares.to] = { backgroundColor: clsToBg };
     }
 
     if (checkSquare) {
       styles[checkSquare] = {
         background:
-          'radial-gradient(circle, rgba(217, 72, 72, 0.88) 0%, rgba(217, 72, 72, 0.32) 60%, transparent 82%)',
+          'radial-gradient(circle, rgba(212, 82, 82, 0.9) 0%, rgba(212, 82, 82, 0.35) 60%, transparent 82%)',
       };
     }
 
     if (selectedSquare) {
       styles[selectedSquare] = {
-        backgroundColor: 'rgba(201, 154, 73, 0.48)',
+        backgroundColor: 'rgba(46, 162, 223, 0.42)',
       };
     }
 
@@ -210,18 +227,40 @@ export default function ChessboardPanel() {
       styles[square] = isCapture
         ? {
             background:
-              'radial-gradient(circle, transparent 58%, rgba(23, 25, 30, 0.45) 59%, rgba(23, 25, 30, 0.45) 72%, transparent 73%)',
+              'radial-gradient(circle, transparent 58%, rgba(20, 20, 19, 0.46) 59%, rgba(20, 20, 19, 0.46) 72%, transparent 73%)',
             cursor: 'pointer',
           }
         : {
             background:
-              'radial-gradient(circle, rgba(17, 19, 23, 0.34) 20%, transparent 21%)',
+              'radial-gradient(circle, rgba(20, 20, 19, 0.36) 20%, transparent 21%)',
             cursor: 'pointer',
           };
     }
 
     return styles;
-  }, [lastMoveSquares, checkSquare, selectedSquare, legalMoveSquares]);
+  }, [lastMoveSquares, activeClassification, checkSquare, selectedSquare, legalMoveSquares]);
+
+  const onBoardBadge = useMemo(() => {
+    if (!lastMoveSquares?.to || !activeClassification) return null;
+    const sq = lastMoveSquares.to;
+    const fileIdx = sq.charCodeAt(0) - 97; // 0..7
+    const rankIdx = Number(sq[1]) - 1; // 0..7
+    if (fileIdx < 0 || fileIdx > 7 || rankIdx < 0 || rankIdx > 7) return null;
+
+    const col = orientation === 'white' ? fileIdx : 7 - fileIdx;
+    const row = orientation === 'white' ? 7 - rankIdx : rankIdx;
+
+    // Anchor on top-right corner of destination square; tuck inward on edge squares so badge never clips
+    const tx = col === 7 ? '-92%' : '-50%';
+    const ty = row === 0 ? '8%' : '-40%';
+
+    return {
+      left: `${(col + 1) * 12.5}%`,
+      top: `${row * 12.5}%`,
+      transform: `translate(${tx}, ${ty})`,
+      meta: CLASSIFICATION_META[activeClassification],
+    };
+  }, [lastMoveSquares, activeClassification, orientation]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -289,49 +328,53 @@ export default function ChessboardPanel() {
       {
         startSquare: best.slice(0, 2),
         endSquare: best.slice(2, 4),
-        color: 'rgba(92, 156, 73, 0.84)',
+        color: 'rgba(46, 162, 223, 0.88)',
       },
     ];
   }, [currentAnalysis]);
 
-  const ranks =
-    orientation === 'white'
-      ? ['8', '7', '6', '5', '4', '3', '2', '1']
-      : ['1', '2', '3', '4', '5', '6', '7', '8'];
-  const files =
-    orientation === 'white'
-      ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
-      : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+  const isShortArrow = useMemo(() => {
+    const arrow = engineArrows[0];
+    if (!arrow) return false;
+    const df = Math.abs(arrow.startSquare.charCodeAt(0) - arrow.endSquare.charCodeAt(0));
+    const dr = Math.abs(arrow.startSquare.charCodeAt(1) - arrow.endSquare.charCodeAt(1));
+    return Math.max(df, dr) <= 1;
+  }, [engineArrows]);
 
-  const activeMoveLabel =
-    currentMoveIndex === -1
-      ? 'Start'
-      : `${Math.floor(currentMoveIndex / 2) + 1}${
-          currentMoveIndex % 2 === 0 ? '.' : '...'
-        } ${toSanMove(fens[currentMoveIndex], moves[currentMoveIndex])}`;
+  const handleCopyFen = async () => {
+    try {
+      await navigator.clipboard.writeText(displayedFen);
+      setCopiedFen(true);
+      setTimeout(() => setCopiedFen(false), 1500);
+    } catch {
+      setCopiedFen(false);
+    }
+  };
 
-  // Dynamic size cap keeps the board + EvalBar + pullable bottom drawer 100% inside any laptop viewport
-  const boardMaxClass = isGraphExpanded
+  // Keep board + flush eval bar + toolbar cleanly inside any desktop viewport
+  const hasMoves = moves.length > 0;
+  const showGraphPanel = hasMoves && isGraphExpanded;
+  const boardMaxClass = showGraphPanel
     ? activeVariation
-      ? 'max-w-[min(680px,calc(100vh-260px))]'
-      : 'max-w-[min(680px,calc(100vh-215px))]'
+      ? 'max-w-[min(700px,calc(100dvh-235px))]'
+      : 'max-w-[min(700px,calc(100dvh-195px))]'
     : activeVariation
-    ? 'max-w-[min(700px,calc(100vh-205px))]'
-    : 'max-w-[min(700px,calc(100vh-160px))]';
+    ? 'max-w-[min(740px,calc(100dvh-165px))]'
+    : 'max-w-[min(740px,calc(100dvh-125px))]';
 
   return (
-    <div className="flex flex-col items-center justify-between gap-2 w-full h-full min-h-0 select-none">
-      {/* Top Centered Board Area (no player strips stealing vertical height) */}
+    <div className="flex flex-col items-center justify-between gap-2.5 w-full h-full min-h-0 select-none">
+      {/* Top Centered Board Stage (coordinates inside edge squares; eval bar flush to board) */}
       <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2">
         {activeVariation && (
-          <div className={`w-full ${boardMaxClass} pl-[56px]`}>
-            <div className="w-full flex items-center justify-between gap-2 px-3 py-1 rounded-lg floating-panel border-accent/40 text-xs">
+          <div className={`w-full ${boardMaxClass}`}>
+            <div className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-[8px] bg-panel text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span className="font-medium text-accent-soft truncate">
+                <span className="font-semibold text-accent-soft truncate">
                   {activeVariation.label}
                 </span>
-                <span className="font-mono text-ivory-muted shrink-0 tabular-nums">
+                <span className="text-ivory-muted font-medium shrink-0 tabular-nums">
                   {activeVariation.stepIndex === 0
                     ? 'Start'
                     : `${activeVariation.stepIndex}/${activeVariation.sanMoves.length} ${
@@ -391,9 +434,9 @@ export default function ChessboardPanel() {
           </div>
         )}
 
-        {/* Eval Bar aligned strictly to the 1:1 square board */}
-        <div className={`w-full ${boardMaxClass} flex items-stretch gap-2.5`}>
-          <div className="mb-5 flex self-stretch">
+        {/* Eval Bar tucked flush against the monochrome marble board */}
+        <div className={`w-full ${boardMaxClass} flex items-stretch gap-1.5`}>
+          <div className="flex self-stretch">
             <EvalBar
               evaluation={currentAnalysis}
               fen={displayedFen}
@@ -402,217 +445,186 @@ export default function ChessboardPanel() {
             />
           </div>
 
-          <div className="flex-1 min-w-0 flex flex-col">
-            <div className="flex items-stretch">
-              <div className="w-5 shrink-0 grid grid-rows-8 select-none">
-                {ranks.map((r) => (
-                  <div
-                    key={r}
-                    className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-muted/75"
-                  >
-                    {r}
-                  </div>
-                ))}
+          <div className="relative flex-1 aspect-square min-w-0 rounded-[5px] overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.48)]">
+            <Chessboard
+              options={{
+                position: displayedFen,
+                boardOrientation: orientation,
+                pieces: CUSTOM_CHESS_PIECES,
+                showNotation: true,
+                darkSquareStyle: {
+                  backgroundColor: '#666562',
+                  backgroundImage:
+                    'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Cpath d=\'M-5 24 L26 42 L58 31 L89 63 L125 54 M18 125 L41 88 L72 79 L98 110 M62 -5 L76 28 L108 16\' fill=\'none\' stroke=\'rgba(255,255,255,0.08)\' stroke-width=\'0.9\'/%3E%3Cpath d=\'M10 92 L46 68 L84 96\' fill=\'none\' stroke=\'rgba(210,185,140,0.09)\' stroke-width=\'0.75\'/%3E%3C/svg%3E")',
+                  backgroundSize: '150px 150px',
+                },
+                lightSquareStyle: {
+                  backgroundColor: '#d1d0cb',
+                  backgroundImage:
+                    'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Cpath d=\'M-6 68 L29 52 L54 74 L92 49 L126 62 M44 -6 L56 32 L38 66 L64 126\' fill=\'none\' stroke=\'rgba(40,38,34,0.075)\' stroke-width=\'0.8\'/%3E%3C/svg%3E")',
+                  backgroundSize: '150px 150px',
+                },
+                darkSquareNotationStyle: { color: 'rgba(236, 234, 229, 0.85)' },
+                lightSquareNotationStyle: { color: 'rgba(58, 56, 52, 0.82)' },
+                alphaNotationStyle: {
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                },
+                numericNotationStyle: {
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                },
+                boardStyle: {
+                  borderRadius: '0px',
+                  width: '100%',
+                  height: '100%',
+                },
+                squareStyles: customSquareStyles,
+                arrows: engineArrows,
+                arrowOptions: {
+                  color: 'rgba(46, 162, 223, 0.88)',
+                  secondaryColor: 'rgba(222, 134, 60, 0.86)',
+                  tertiaryColor: 'rgba(224, 180, 76, 0.86)',
+                  arrowLengthReducerDenominator: isShortArrow ? 14 : 8,
+                  sameTargetArrowLengthReducerDenominator: 4,
+                  arrowWidthDenominator: isShortArrow ? 7.2 : 5.8,
+                  activeArrowWidthMultiplier: 1,
+                  opacity: 0.86,
+                  activeOpacity: 0.94,
+                  arrowStartOffset: isShortArrow ? 0.14 : 0,
+                },
+                allowDragging: !activeVariation || activeVariation.label === 'Custom line',
+                animationDurationInMs: 220,
+                onPieceDrop: handlePieceDrop,
+                onSquareClick: handleSquareClick,
+              }}
+            />
+
+            {/* Chess.com-style On-Board Move Quality Badge */}
+            {onBoardBadge && (
+              <div
+                className="pointer-events-none absolute z-20 w-[22px] h-[22px] sm:w-[27px] sm:h-[27px] rounded-full flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ring-2 ring-[#1b1b1a]/85"
+                style={{
+                  left: onBoardBadge.left,
+                  top: onBoardBadge.top,
+                  transform: onBoardBadge.transform,
+                  backgroundColor: onBoardBadge.meta.circleBg,
+                  color: onBoardBadge.meta.symbolColor,
+                }}
+                title={onBoardBadge.meta.label}
+              >
+                <span className="text-[10px] sm:text-[12px] font-bold leading-none tracking-tight">
+                  {onBoardBadge.meta.symbol}
+                </span>
               </div>
-              <div className="flex-1 aspect-square min-w-0 rounded-[4px] overflow-hidden border border-ivory/25 shadow-[0_22px_52px_rgba(0,0,0,0.55)]">
-                <Chessboard
-                  options={{
-                    position: displayedFen,
-                    boardOrientation: orientation,
-                    pieces: CUSTOM_CHESS_PIECES,
-                    showNotation: false,
-                    darkSquareStyle: { backgroundColor: '#5f9182' },
-                    lightSquareStyle: { backgroundColor: '#eee9d5' },
-                    boardStyle: {
-                      borderRadius: '0px',
-                      width: '100%',
-                      height: '100%',
-                    },
-                    squareStyles: customSquareStyles,
-                    arrows: engineArrows,
-                    arrowOptions: {
-                      color: 'rgba(92, 156, 73, 0.88)',
-                      secondaryColor: 'rgba(229, 138, 60, 0.85)',
-                      tertiaryColor: 'rgba(230, 184, 76, 0.85)',
-                      arrowLengthReducerDenominator: 8,
-                      sameTargetArrowLengthReducerDenominator: 4,
-                      arrowWidthDenominator: 5.2,
-                      activeArrowWidthMultiplier: 1,
-                      opacity: 0.78,
-                      activeOpacity: 0.9,
-                      arrowStartOffset: 0,
-                    },
-                    allowDragging: !activeVariation || activeVariation.label === 'Custom line',
-                    animationDurationInMs: 220,
-                    onPieceDrop: handlePieceDrop,
-                    onSquareClick: handleSquareClick,
-                  }}
-                />
-              </div>
-            </div>
-            <div className="flex h-5">
-              <div className="w-5 shrink-0" />
-              <div className="flex-1 grid grid-cols-8 select-none">
-                {files.map((f) => (
-                  <div
-                    key={f}
-                    className="flex items-center justify-center font-mono text-[10px] font-medium text-ivory-muted/75"
-                  >
-                    {f}
-                  </div>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Pullable / Collapsible Advantage Graph + Controls Drawer (default expanded) */}
-      <div className="w-full max-w-[680px] pl-[56px] shrink-0">
-        <div className="floating-panel rounded-lg overflow-hidden">
-          {/* Pullable Handle Strip (click to expand / collapse) */}
-          <button
-            type="button"
-            onClick={() => setIsGraphExpanded((v) => !v)}
-            className="w-full h-5 flex items-center justify-center gap-1.5 hover:bg-white/[0.03] transition cursor-pointer border-b border-line/60 group"
-            title={isGraphExpanded ? 'Collapse advantage graph' : 'Expand advantage graph'}
-          >
-            <span className="w-8 h-[3px] rounded-full bg-line-strong group-hover:bg-accent/75 transition" />
-            <IconChevronDown
-              className={`w-3 h-3 text-ivory-faint group-hover:text-ivory-muted transition-transform ${
-                isGraphExpanded ? '' : 'rotate-180'
-              }`}
+      {/* Borderless Bottom Playback & Utility Strip (sits cleanly under board; graph hidden at Move 0) */}
+      <div className={`w-full ${boardMaxClass} shrink-0 space-y-2`}>
+        {showGraphPanel && (
+          <div className="bg-panel rounded-[10px] px-2.5 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+            <EvalSparkline
+              fens={fens}
+              moves={moves}
+              analysesByFen={analysesByFen}
+              classifications={classifications}
+              currentMoveIndex={currentMoveIndex}
+              onJumpToMove={(idx) => goToMove(idx)}
             />
-          </button>
+          </div>
+        )}
 
-          {isGraphExpanded ? (
-            <div className="px-2.5 py-2 flex items-center gap-2.5">
-              {/* Left Nav Pair + Active Move */}
-              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={firstMove}
-                    disabled={isAtStart}
-                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    title="Start (Up Arrow)"
-                  >
-                    <IconSkipStart className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={prevMove}
-                    disabled={isAtStart}
-                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    title="Previous (Left Arrow)"
-                  >
-                    <IconChevronLeft className="w-4 h-4" />
-                  </button>
-                </div>
-                <span className="h-7 flex items-center justify-center rounded border border-line/60 bg-obsidian/35 text-[10px] font-mono text-ivory-muted truncate px-1 tabular-nums">
-                  {activeMoveLabel}
-                </span>
-              </div>
+        <div className="px-0.5 py-1 flex items-center justify-between gap-2 flex-wrap">
+          {/* Ghost 4-button transport cluster */}
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={firstMove}
+              disabled={isAtStart}
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Start (Up Arrow)"
+            >
+              <IconSkipStart className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={prevMove}
+              disabled={isAtStart}
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Previous (Left Arrow)"
+            >
+              <IconChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={nextMove}
+              disabled={isAtEnd}
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Next (Right Arrow)"
+            >
+              <IconChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={lastMove}
+              disabled={isAtEnd}
+              className="btn-ghost w-9 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="End (Down Arrow)"
+            >
+              <IconSkipEnd className="w-4 h-4" />
+            </button>
+          </div>
 
-              {/* Center Wide Advantage Graph */}
-              <EvalSparkline
-                fens={fens}
-                moves={moves}
-                analysesByFen={analysesByFen}
-                classifications={classifications}
-                currentMoveIndex={currentMoveIndex}
-                onJumpToMove={(idx) => goToMove(idx)}
-              />
-
-              {/* Right Nav Pair + Flip */}
-              <div className="flex flex-col gap-1 shrink-0 w-[68px]">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={nextMove}
-                    disabled={isAtEnd}
-                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    title="Next (Right Arrow)"
-                  >
-                    <IconChevronRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={lastMove}
-                    disabled={isAtEnd}
-                    className="w-8 h-7 flex items-center justify-center rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-ivory-muted hover:text-ivory transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    title="End (Down Arrow)"
-                  >
-                    <IconSkipEnd className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={flipBoard}
-                  className="h-7 px-2 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-[11px] text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center justify-center gap-1"
-                  title="Flip board (F)"
-                >
-                  <IconFlipBoard className="w-3 h-3" />
-                  <span>Flip</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Collapsed Single-Row Compact Transport */
-            <div className="px-2.5 py-1.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={firstMove}
-                  disabled={isAtStart}
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
-                  title="Start (Up Arrow)"
-                >
-                  <IconSkipStart className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={prevMove}
-                  disabled={isAtStart}
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
-                  title="Previous (Left Arrow)"
-                >
-                  <IconChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs font-mono text-ivory-muted min-w-[78px] text-center tabular-nums">
-                  {activeMoveLabel}
-                </span>
-                <button
-                  type="button"
-                  onClick={nextMove}
-                  disabled={isAtEnd}
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
-                  title="Next (Right Arrow)"
-                >
-                  <IconChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={lastMove}
-                  disabled={isAtEnd}
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-hover text-ivory-muted hover:text-ivory disabled:opacity-30 cursor-pointer"
-                  title="End (Down Arrow)"
-                >
-                  <IconSkipEnd className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
+          {/* Ghost analysis utilities */}
+          <div className="flex items-center gap-0.5 text-[12px] font-medium">
+            {hasMoves && (
               <button
                 type="button"
-                onClick={flipBoard}
-                className="h-7 px-2.5 rounded border border-line bg-obsidian/60 hover:bg-surface-hover text-[11px] text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
-                title="Flip board (F)"
+                onClick={() => setIsGraphExpanded((v) => !v)}
+                className={`h-8 px-2.5 rounded-[8px] transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  isGraphExpanded
+                    ? 'bg-accent/14 text-accent-soft'
+                    : 'btn-ghost'
+                }`}
+                title="Toggle advantage graph"
               >
-                <IconFlipBoard className="w-3 h-3" />
-                <span>Flip</span>
+                <IconChart className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Graph</span>
               </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={flipBoard}
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+              title="Flip board (F)"
+            >
+              <IconFlipBoard className="w-3.5 h-3.5" />
+              <span>Flip</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyFen()}
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+              title="Copy current FEN"
+            >
+              <IconCopy className="w-3.5 h-3.5" />
+              <span>{copiedFen ? 'Copied' : 'FEN'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={resetGame}
+              className="btn-ghost h-8 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+              title="Reset board to starting position"
+            >
+              <IconReset className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

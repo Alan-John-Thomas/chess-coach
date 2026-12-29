@@ -13,9 +13,9 @@ interface EvalSparklineProps {
 }
 
 const DOT_COLOR: Partial<Record<MoveClassification, string>> = {
-  INACCURACY: '#e6b84c',
-  MISTAKE: '#e58a3c',
-  BLUNDER: '#d94848',
+  INACCURACY: '#e0b44c',
+  MISTAKE: '#de863c',
+  BLUNDER: '#d45252',
 };
 
 export default function EvalSparkline({
@@ -126,17 +126,19 @@ export default function EvalSparkline({
   return (
     <div className="flex-1 min-w-0 flex flex-col gap-1">
       {/* Compact Insights Row */}
-      <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums px-0.5">
-        <div className="flex items-center gap-2.5 text-ivory-faint truncate">
-          <span className="uppercase tracking-[0.1em] font-sans font-semibold text-ivory-muted">
-            Advantage
-          </span>
+      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums px-0.5">
+        <div className="flex items-center gap-2 text-ivory-faint truncate">
+          <span className="font-medium text-ivory-muted">Advantage</span>
           {hasEnoughData && (
             <>
+              <span className="text-ivory-faint/80" title="Peak White / Black evaluation across scanned positions">
+                Peak:
+              </span>
               <span className="text-board-light" title="Peak White eval">
                 W +{peakWhite.toFixed(1)}
               </span>
-              <span className="text-peach-soft" title="Peak Black eval">
+              <span className="text-ivory-faint/50">/</span>
+              <span className="text-ivory-muted" title="Peak Black eval">
                 B {peakBlack.toFixed(1)}
               </span>
             </>
@@ -144,7 +146,7 @@ export default function EvalSparkline({
         </div>
 
         <span className="text-ivory-faint shrink-0">
-          {hoverLabel ?? (fens.length > 1 ? `${evalCount}/${fens.length} scanned` : 'Start')}
+          {hoverLabel ?? (fens.length > 1 ? `${evalCount}/${fens.length} pos` : 'Start')}
         </span>
       </div>
 
@@ -152,7 +154,7 @@ export default function EvalSparkline({
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
-        className="w-full h-[50px] rounded-[5px] bg-[#14161b] border border-line overflow-hidden cursor-pointer"
+        className="w-full h-[50px] rounded-[8px] bg-[#1b1b1a] overflow-hidden cursor-pointer"
         onMouseMove={(e) => {
           if (fens.length <= 1) return;
           const rect = e.currentTarget.getBoundingClientRect();
@@ -179,8 +181,8 @@ export default function EvalSparkline({
 
         {hasEnoughData && (
           <>
-            <path d={areaPath} fill="rgba(238, 233, 213, 0.19)" />
-            <path d={linePath} fill="none" stroke="#eee9d5" strokeWidth="1.5" />
+            <path d={areaPath} fill="rgba(223, 222, 217, 0.2)" />
+            <path d={linePath} fill="none" stroke="#dfded9" strokeWidth="1.5" />
           </>
         )}
 
@@ -191,12 +193,12 @@ export default function EvalSparkline({
             y1="0"
             x2={hoveredPoint.x}
             y2={height}
-            stroke="rgba(241, 238, 229, 0.35)"
+            stroke="rgba(236, 234, 229, 0.35)"
             strokeWidth="1"
           />
         )}
 
-        {/* Active move brass crosshair */}
+        {/* Active move sky-blue crosshair */}
         {activePoint && fens.length > 1 && (
           <>
             <line
@@ -204,16 +206,16 @@ export default function EvalSparkline({
               y1="0"
               x2={activePoint.x}
               y2={height}
-              stroke="#c99a49"
+              stroke="#2ea2df"
               strokeWidth="1.4"
-              opacity="0.9"
+              opacity="0.95"
             />
             <circle
               cx={activePoint.x}
               cy={activePoint.y}
               r="3.2"
-              fill="#c99a49"
-              stroke="#111215"
+              fill="#2ea2df"
+              stroke="#1b1b1a"
               strokeWidth="1"
             />
           </>
@@ -230,7 +232,7 @@ export default function EvalSparkline({
               cy={p.y}
               r="2.5"
               fill={color}
-              stroke="#111215"
+              stroke="#1b1b1a"
               strokeWidth="0.8"
             />
           );

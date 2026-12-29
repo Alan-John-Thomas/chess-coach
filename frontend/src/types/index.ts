@@ -87,6 +87,8 @@ export interface ChatMessageDto {
     boardVariation: string | null; // JSON string array of UCI moves, e.g. '["e2e4", "e7e5"]'
     createdAt: string;
     modelLabel?: string; // Client-side label of the LLM that generated this reply
+    failedError?: string; // Client-side contextual delivery error attached to failed user prompt
+    retryable?: boolean;
 }
 
 export interface SendMessageRequest {

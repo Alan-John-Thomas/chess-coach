@@ -7,9 +7,10 @@ import ChatPanel from '../components/coach/ChatPanel';
 import { useAuthStore } from '../store/useAuthStore';
 import { useGameStore } from '../store/useGameStore';
 import { useAnalysisStore } from '../store/useAnalysisStore';
+import { useLlmStore } from '../store/useLlmStore';
 import { gameApi } from '../api/gameApi';
 import { formatPlayerName, formatResultLabel } from '../utils/formatters';
-import { IconArrowLeft } from '../components/ui/Icons';
+import { IconArrowLeft, IconSettings } from '../components/ui/Icons';
 
 export default function AnalysisPage() {
   const { gameId } = useParams<{ gameId?: string }>();
@@ -27,8 +28,19 @@ export default function AnalysisPage() {
   const isAnalyzing = useAnalysisStore((state) => state.isAnalyzing);
   const analysisError = useAnalysisStore((state) => state.error);
 
+  const apiKey = useLlmStore((state) => state.apiKey);
+  const serverConfigured = useLlmStore((state) => state.serverConfigured);
+  const isSettingsOpen = useLlmStore((state) => state.isSettingsOpen);
+  const toggleSettings = useLlmStore((state) => state.toggleSettings);
+
+  const needsKey = serverConfigured === false && !(apiKey && apiKey.trim());
+  const backendOffline = Boolean(
+    analysisError && /network error|unable to reach|timeout|failed to fetch|econn/i.test(analysisError)
+  );
+
   const [isLoadingGame, setIsLoadingGame] = useState(false);
   const [gameLoadError, setGameLoadError] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'engine' | 'coach'>('engine');
 
   useEffect(() => {
     if (!gameId || currentGame?.gameId === gameId) return;
@@ -85,93 +97,177 @@ export default function AnalysisPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen studio-canvas text-ivory overflow-hidden select-none p-3 gap-3">
-      {/* Floating Header Bar */}
-      <header className="h-12 floating-panel rounded-lg px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="flex flex-col min-h-screen lg:h-screen w-full lg:w-screen studio-canvas text-ivory lg:overflow-hidden select-none">
+      {/* Blended Borderless Top Bar (Lichess-style: no hard dividing line) */}
+      <header className="h-12 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0 text-[13px]">
           <button
             type="button"
             onClick={() => navigate('/games')}
-            className="flex items-center gap-2 text-ivory hover:text-accent-soft transition cursor-pointer shrink-0"
-          >
-            <img
-              src="/images/brand-emblem.png"
-              alt="Chess Coach"
-              className="w-6 h-6 object-contain"
-            />
-            <span className="font-display font-semibold text-[16px] tracking-tight">Chess Coach</span>
-          </button>
-
-          <span className="w-[1px] h-4 bg-line shrink-0" />
-
-          {currentGame ? (
-            <div className="flex items-center gap-2 min-w-0 text-xs">
-              <span className="text-ivory truncate">
-                {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
-                <span className="text-ivory-faint mx-0.5">vs</span>{' '}
-                {formatPlayerName(currentGame.blackPlayer, 'Black')}
-              </span>
-              <span className="font-mono text-[11px] text-ivory-muted border border-line px-1.5 py-0.5 rounded-[4px] bg-obsidian/50 shrink-0 tabular-nums">
-                {formatResultLabel(currentGame.result)}
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-ivory-faint">
-              {isLoadingGame ? 'Loading game…' : 'Analysis board'}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-4 text-xs shrink-0">
-          <button
-            type="button"
-            onClick={() => navigate('/games')}
-            className="text-ivory-muted hover:text-ivory transition cursor-pointer inline-flex items-center gap-1"
+            className="flex items-center gap-1.5 text-ivory-muted hover:text-ivory transition cursor-pointer shrink-0 font-medium"
           >
             <IconArrowLeft className="w-3.5 h-3.5" />
             <span>Library</span>
           </button>
-          <span className="w-[1px] h-3.5 bg-line" />
-          <span className="text-ivory-faint hidden sm:inline font-mono">{user?.email || ''}</span>
+
+          <span className="text-ivory-faint/40 shrink-0">/</span>
+
+          <button
+            type="button"
+            onClick={() => navigate('/games')}
+            className="flex items-center gap-1.5 text-ivory hover:text-accent-soft transition cursor-pointer shrink-0"
+          >
+            <img
+              src="/images/brand-emblem.png"
+              alt="Chess Coach"
+              className="w-5 h-5 object-contain"
+            />
+            <span className="font-semibold text-[14px] tracking-[-0.01em]">Chess Coach</span>
+          </button>
+
+          {currentGame ? (
+            <>
+              <span className="hidden sm:inline text-ivory-faint/40 shrink-0">/</span>
+              <div className="hidden sm:flex items-center gap-2 min-w-0 text-[12px]">
+                <span className="text-ivory-muted truncate">
+                  {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
+                  <span className="text-ivory-faint">vs</span>{' '}
+                  {formatPlayerName(currentGame.blackPlayer, 'Black')}
+                </span>
+                <span className="text-[11px] font-semibold text-ivory-muted px-2 py-0.5 rounded-full bg-surface shrink-0 tabular-nums">
+                  {formatResultLabel(currentGame.result)}
+                </span>
+              </div>
+            </>
+          ) : (
+            isLoadingGame && (
+              <span className="hidden sm:inline text-[12px] text-ivory-faint">Loading game…</span>
+            )
+          )}
+        </div>
+
+        {(gameLoadError || backendOffline) && (
+          <div className="hidden lg:flex items-center gap-2.5 h-8 pl-3 pr-1.5 rounded-full bg-panel ring-1 ring-white/[0.08] text-[12px] font-medium text-ivory tracking-[-0.005em] shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d45252] shrink-0" />
+            <span className="truncate max-w-[260px]">
+              {gameLoadError
+                ? `Unable to load game: ${gameLoadError}`
+                : 'Analysis server unreachable'}
+            </span>
+            {gameLoadError ? (
+              <button
+                type="button"
+                onClick={() => navigate('/games')}
+                className="h-6 px-2.5 rounded-full bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+              >
+                Library
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void analyzePosition(displayedFen)}
+                className="h-6 px-2.5 rounded-full bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2.5 text-[12px] shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileTab('coach');
+              toggleSettings();
+            }}
+            className={`relative h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 transition cursor-pointer ${
+              isSettingsOpen
+                ? 'bg-surface text-ivory'
+                : 'text-ivory-muted hover:text-ivory hover:bg-surface/70'
+            }`}
+            title="AI provider & API key settings"
+          >
+            <IconSettings className="w-3.5 h-3.5" />
+            <span className="hidden md:inline font-medium">Settings</span>
+            {needsKey && (
+              <span className="w-1.5 h-1.5 rounded-full bg-peach shrink-0" />
+            )}
+          </button>
+          <span className="text-ivory-faint hidden md:inline">{user?.email || ''}</span>
           <button
             type="button"
             onClick={handleLogout}
-            className="text-ivory-muted hover:text-ivory transition cursor-pointer"
+            className="h-8 px-2 rounded-[8px] text-ivory-muted hover:text-ivory hover:bg-surface/70 transition cursor-pointer"
           >
             Sign out
           </button>
         </div>
       </header>
 
-      {/* Error Strip */}
-      {gameLoadError && (
-        <div className="px-4 py-2 rounded-lg border border-[#d94848]/40 bg-[#d94848]/10 text-xs text-[#f28b8b] flex items-center justify-between shrink-0">
-          <span>Unable to load game: {gameLoadError}</span>
-          <button
-            type="button"
-            onClick={() => navigate('/games')}
-            className="underline underline-offset-2 hover:text-ivory cursor-pointer"
-          >
-            Back to library
-          </button>
+      {/* Compact Mobile Match Strip */}
+      {currentGame && (
+        <div className="sm:hidden mx-2 mb-1 bg-panel rounded-[10px] px-3 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0">
+          <span className="text-ivory truncate min-w-0">
+            {formatPlayerName(currentGame.whitePlayer, 'White')}{' '}
+            <span className="text-ivory-faint mx-0.5">vs</span>{' '}
+            {formatPlayerName(currentGame.blackPlayer, 'Black')}
+          </span>
+          <span className="text-[11px] font-semibold text-ivory-muted px-2 py-0.5 rounded-full bg-surface shrink-0 tabular-nums">
+            {formatResultLabel(currentGame.result)}
+          </span>
         </div>
       )}
 
-      {/* Subtle Floating 3-Column Workbench */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-3 overflow-hidden min-h-0">
-        {/* Left: Floating Engine, Graph & Chess.com-style Annotated Moves */}
-        <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
-          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
-              Engine
+      {/* Mobile Status Banner (never overlaps the board) */}
+      {(gameLoadError || backendOffline) && (
+        <div className="lg:hidden mx-2.5 mb-2 h-9 pl-3 pr-1.5 rounded-[10px] bg-panel ring-1 ring-white/[0.08] text-[12px] font-medium text-ivory flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d45252] shrink-0" />
+            <span className="truncate">
+              {gameLoadError
+                ? `Unable to load game: ${gameLoadError}`
+                : 'Analysis server unreachable'}
             </span>
+          </div>
+          {gameLoadError ? (
+            <button
+              type="button"
+              onClick={() => navigate('/games')}
+              className="h-6 px-2.5 rounded-[6px] bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+            >
+              Library
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void analyzePosition(displayedFen)}
+              className="h-6 px-2.5 rounded-[6px] bg-surface hover:bg-surface-hover text-[11px] font-semibold text-ivory transition cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Soft Tonal 3-Column Workbench (no full-height vertical grid walls) */}
+      <main className="relative flex-1 flex flex-col lg:grid lg:grid-cols-[276px_minmax(0,1fr)_344px] xl:grid-cols-[296px_minmax(0,1fr)_372px] gap-3 px-2.5 pb-3 pt-1 lg:px-4 lg:pb-4 lg:pt-1 lg:overflow-hidden min-h-0">
+
+        {/* Left: Soft Borderless Engine & Moves Panel */}
+        <aside
+          className={`order-3 lg:order-1 ${
+            mobileTab === 'engine' ? 'flex' : 'hidden'
+          } lg:flex bg-panel rounded-[12px] shadow-[0_2px_14px_rgba(0,0,0,0.24)] flex-col overflow-hidden h-[58vh] min-h-[380px] lg:h-auto lg:min-h-0`}
+        >
+          <div className="px-4 pt-3.5 pb-2 flex items-center justify-between shrink-0">
+            <span className="text-[14px] font-semibold text-ivory tracking-[-0.01em]">Engine</span>
             <span
               className={`w-2 h-2 rounded-full ${
                 analysisError
-                  ? 'bg-[#d94848]'
+                  ? 'bg-[#d45252]'
                   : isAnalyzing
                   ? 'bg-gold animate-pulse'
-                  : 'bg-[#5c9c49]'
+                  : 'bg-[#5fa853]'
               }`}
               title={
                 analysisError
@@ -182,21 +278,57 @@ export default function AnalysisPage() {
               }
             />
           </div>
-          <StockfishPanel />
+          <StockfishPanel backendOffline={backendOffline} />
         </aside>
 
-        {/* Center: Open Board Stage shifted slightly upward for fuller hero presence */}
-        <section className="px-4 pt-1 pb-2 flex flex-col items-center justify-start overflow-hidden min-h-0">
+        {/* Center: Open Board Stage (First on mobile, center on desktop) */}
+        <section className="order-1 lg:order-2 flex flex-col items-center justify-center lg:overflow-hidden min-h-0 shrink-0 lg:shrink">
           <ChessboardPanel />
         </section>
 
-        {/* Right: Floating Coach Thread */}
-        <aside className="floating-panel rounded-lg flex flex-col overflow-hidden min-h-0">
-          <div className="px-4 h-9 border-b border-line/80 flex items-center justify-between shrink-0">
-            <span className="text-[10px] font-semibold text-ivory-faint uppercase tracking-[0.12em]">
-              Coach
-            </span>
-            <span className="text-[10px] font-mono text-ivory-faint">Stockfish + LLM</span>
+        {/* Mobile Tab Switcher (< lg only) */}
+        <div className="order-2 lg:hidden bg-panel rounded-[10px] p-1 grid grid-cols-2 gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileTab('engine')}
+            className={`h-9 rounded-[8px] text-[12px] font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+              mobileTab === 'engine'
+                ? 'bg-surface-hover text-ivory'
+                : 'text-ivory-muted hover:text-ivory'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                analysisError
+                  ? 'bg-[#d45252]'
+                  : isAnalyzing
+                  ? 'bg-gold animate-pulse'
+                  : 'bg-[#5fa853]'
+              }`}
+            />
+            <span>Engine & Moves</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('coach')}
+            className={`h-9 rounded-[8px] text-[12px] font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+              mobileTab === 'coach'
+                ? 'bg-surface-hover text-ivory'
+                : 'text-ivory-muted hover:text-ivory'
+            }`}
+          >
+            <span>Coach</span>
+          </button>
+        </div>
+
+        {/* Right: Soft Borderless Coach Panel */}
+        <aside
+          className={`order-4 lg:order-3 ${
+            mobileTab === 'coach' ? 'flex' : 'hidden'
+          } lg:flex bg-panel rounded-[12px] shadow-[0_2px_14px_rgba(0,0,0,0.24)] flex-col overflow-hidden h-[62vh] min-h-[420px] lg:h-auto lg:min-h-0`}
+        >
+          <div className="px-4 pt-3.5 pb-2 flex items-center justify-between shrink-0">
+            <span className="text-[14px] font-semibold text-ivory tracking-[-0.01em]">Coach</span>
           </div>
           <ChatPanel />
         </aside>
